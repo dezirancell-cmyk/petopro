@@ -96,7 +96,7 @@ fun SettingsScreen(container: AppContainer, factory: ViewModelFactory) {
                 Text("کاربر: ${store.fullName ?: store.username.orEmpty()} (${store.role.orEmpty()})", color = PetroColors.TextDim, fontSize = 13.sp)
                 val last = store.lastSyncMillis
                 Text(
-                    if (last == 0L) "هنوز همگام‌سازی نشده" else "آخرین همگام‌سازی موفق: ${Formatters.dateTime(last)}",
+                    if (last == 0L) "هنوز همگام‌سازی نشده" else "آخرین همگام‌سازی موفق: ${Formatters.jalaliDateTime(last)}",
                     color = PetroColors.TextDim, fontSize = 13.sp,
                 )
                 Text("در انتظار ارسال: ${ui.pending} مورد", color = PetroColors.TextDim, fontSize = 13.sp)
@@ -114,7 +114,13 @@ fun SettingsScreen(container: AppContainer, factory: ViewModelFactory) {
                 SectionTitle("مشکلات همگام‌سازی")
                 if (ui.issues.isEmpty()) Text("مشکلی وجود ندارد", color = PetroColors.TextDim, fontSize = 13.sp)
                 for (op in ui.issues) {
-                    val what = if (op.type == OutboxType.SET_LOG) "ثبت ست" else "ثبت چک‌این"
+                    val what = when (op.type) {
+                        OutboxType.SET_LOG -> "ثبت ست"
+                        OutboxType.CHECKIN -> "ثبت چک‌این"
+                        OutboxType.WEEK_SAVE -> "ثبت پیشرفت هفته"
+                        OutboxType.REC_DECIDE -> "تصمیم روی پیشنهاد"
+                        else -> "عملیات"
+                    }
                     val detail = op.lastError.orEmpty()
                     val state = when (op.state) {
                         OutboxState.CONFLICT -> "تعارض: $detail"
@@ -176,29 +182,7 @@ fun SettingsScreen(container: AppContainer, factory: ViewModelFactory) {
         }
     }
 
-    if (showLogout) {
-        AlertDialog(
-            onDismissRequest = { showLogout = false },
-            containerColor = PetroColors.Panel,
-            title = { Text("خروج از حساب", color = PetroColors.Text) },
-            text = {
-                Text(
-                    if (unsent > 0) "$unsent مورد ثبت‌شده هنوز به سرور ارسال نشده و با خروج برای همیشه حذف می‌شود. بهتر است ابتدا همگام‌سازی کنید. ادامه می‌دهید؟"
-                    else "با خروج، اطلاعات ذخیره‌شده‌ی این حساب از گوشی پاک می‌شود. ادامه می‌دهید؟",
-                    color = PetroColors.TextDim,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showLogout = false
-                    vm.logout {
-                        context.startActivity(Intent(context, LoginActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-                    }
-                }) { Text("خروج و حذف", color = PetroColors.Red) }
-            },
-            dismissButton = { TextButton(onClick = { showLogout = false }) { Text("انصراف", color = PetroColors.TextDim) } },
-        )
-    }
+    if (showLogout) LogoutDialog(vm, unsent) { showLogout = false }
 }
 
 @Composable

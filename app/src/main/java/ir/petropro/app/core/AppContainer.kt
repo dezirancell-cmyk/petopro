@@ -5,6 +5,13 @@ import ir.petropro.app.data.AuthRepository
 import ir.petropro.app.data.CheckinRepository
 import ir.petropro.app.data.InjuryRepository
 import ir.petropro.app.data.NotificationRepository
+import ir.petropro.app.data.AiCoachRepository
+import ir.petropro.app.data.BrandingRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import ir.petropro.app.data.ReadCacheRepository
+import ir.petropro.app.data.RecommendationRepository
 import ir.petropro.app.notifications.PushManager
 import ir.petropro.app.notifications.ReminderScheduler
 import ir.petropro.app.data.ProgramRepository
@@ -20,6 +27,7 @@ import ir.petropro.app.sync.SyncScheduler
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val sessionStore = SessionStore(appContext)
     val database: AppDatabase = AppDatabase.build(appContext)
     val network = NetworkModule(sessionStore)
@@ -34,7 +42,11 @@ class AppContainer(context: Context) {
     val outboxProcessor = OutboxProcessor(network.api, database, network.json)
     val notificationRepository = NotificationRepository(network.api, database, network.json)
     val injuryRepository = InjuryRepository(network.api)
+    val readCache = ReadCacheRepository(network.api, database)
+    val branding = BrandingRepository(network.api, sessionStore, mediaCache)
+    val recommendations = RecommendationRepository(database, network.json)
+    val aiCoach = AiCoachRepository(network.api)
     val pushManager = PushManager(appContext, sessionStore, network.api)
     val reminders = ReminderScheduler(appContext, sessionStore)
-    val syncManager = SyncManager(sessionStore, outboxProcessor, programRepository, workoutRepository, mediaCache, scheduler, notificationRepository)
+    val syncManager = SyncManager(sessionStore, outboxProcessor, programRepository, workoutRepository, mediaCache, scheduler, notificationRepository, readCache)
 }

@@ -21,6 +21,12 @@ data class UserDto(
     val role: String = "",
     @SerialName("full_name") val fullName: String? = null,
     @SerialName("coach_id") val coachId: Int? = null,
+    @SerialName("coach_name") val coachName: String? = null,
+    @SerialName("role_fa") val roleFa: String? = null,
+    @SerialName("panel_sub_days_remaining") val panelSubDaysRemaining: Int? = null,
+    @SerialName("membership_days_remaining") val membershipDaysRemaining: Int? = null,
+    @SerialName("membership_sessions") val membershipSessions: Int? = null,
+    @SerialName("membership_sessions_total") val membershipSessionsTotal: Int? = null,
 )
 
 @Serializable
@@ -288,3 +294,195 @@ data class InjuryCreateRequest(
 
 @Serializable
 data class InjuryMessageRequest(val message: String)
+
+// ---------------- مرحله‌ی ۲: پیشرفت و برنامه‌ی غذایی ----------------
+
+@Serializable
+data class ProgressDayDto(val date: String = "", val count: Int = 0)
+
+@Serializable
+data class ProgramProgressDto(val id: Int = 0, val title: String = "", val pct: Int = 0)
+
+@Serializable
+data class ProgressResponse(
+    val ok: Boolean = false,
+    @SerialName("total_done") val totalDone: Int = 0,
+    @SerialName("by_date") val byDate: List<ProgressDayDto> = emptyList(),
+    @SerialName("overall_pct") val overallPct: Int = 0,
+    @SerialName("programs_progress") val programsProgress: List<ProgramProgressDto> = emptyList(),
+)
+
+@Serializable
+data class WeekDto(
+    val id: Int = 0,
+    @SerialName("week_number") val weekNumber: Int = 0,
+    val pct: Int? = null,
+    @SerialName("created_at") val createdAt: String = "",
+    @SerialName("body_weight_kg") val bodyWeightKg: Double? = null,
+    @SerialName("total_sets") val totalSets: Int? = null,
+    @SerialName("done_sets") val doneSets: Int? = null,
+    @SerialName("total_tonnage") val totalTonnage: Double = 0.0,
+    @SerialName("pr_count") val prCount: Int = 0,
+    @SerialName("total_calories") val totalCalories: Double = 0.0,
+)
+
+@Serializable
+data class WeeksResponse(val ok: Boolean = false, val weeks: List<WeekDto> = emptyList())
+
+@Serializable
+data class MuscleVolumeDto(
+    val key: String = "",
+    @SerialName("label_fa") val labelFa: String = "",
+    val sets: Int = 0,
+    val tonnage: Double = 0.0,
+)
+
+@Serializable
+data class MusclesResponse(
+    val ok: Boolean = false,
+    val days: Int = 7,
+    val muscles: List<MuscleVolumeDto> = emptyList(),
+    @SerialName("max_sets") val maxSets: Int = 0,
+)
+
+@Serializable
+data class MacroTotals(val calories: Double = 0.0, val protein: Double = 0.0, val carbs: Double = 0.0, val fat: Double = 0.0)
+
+@Serializable
+data class DietItemDto(
+    val id: Int = 0,
+    @SerialName("food_name") val foodName: String = "",
+    @SerialName("food_category") val foodCategory: String? = null,
+    @SerialName("amount_g") val amountG: Double = 0.0,
+    val notes: String? = null,
+    val calories: Double = 0.0,
+    val protein: Double = 0.0,
+    val carbs: Double = 0.0,
+    val fat: Double = 0.0,
+)
+
+@Serializable
+data class DietMealDto(
+    val id: Int = 0,
+    @SerialName("meal_index") val mealIndex: Int = 0,
+    @SerialName("meal_name") val mealName: String = "",
+    val items: List<DietItemDto> = emptyList(),
+    val totals: MacroTotals = MacroTotals(),
+)
+
+@Serializable
+data class DietPlanDto(
+    val id: Int = 0,
+    val title: String = "",
+    val goal: String? = null,
+    val notes: String? = null,
+    val active: Boolean = false,
+    @SerialName("created_at") val createdAt: String = "",
+    @SerialName("target_calories") val targetCalories: Double? = null,
+    @SerialName("target_protein") val targetProtein: Double? = null,
+    @SerialName("target_carbs") val targetCarbs: Double? = null,
+    @SerialName("target_fat") val targetFat: Double? = null,
+    val meals: List<DietMealDto> = emptyList(),
+    val totals: MacroTotals = MacroTotals(),
+)
+
+@Serializable
+data class DietPlansResponse(val ok: Boolean = false, val plans: List<DietPlanDto> = emptyList())
+
+@Serializable
+data class WeekSaveRequest(@SerialName("body_weight_kg") val bodyWeightKg: Double)
+
+// ---------------- مرحله‌ی ۲ج: پیشنهادهای هوشمند و AI Coach ----------------
+// توجه: ساختار پیشنهادها از روی کد سرور (api_recommendations_pending) نوشته شده، نه از خروجیِ اجراشده
+
+@Serializable
+data class RecCounts(
+    val ready: Int = 0,
+    val maintain: Int = 0,
+    @SerialName("recovery_low") val recoveryLow: Int = 0,
+    @SerialName("need_review") val needReview: Int = 0,
+)
+
+@Serializable
+data class RecItemDto(
+    val id: Int,
+    @SerialName("athlete_id") val athleteId: Int = 0,
+    @SerialName("athlete_name") val athleteName: String? = null,
+    @SerialName("exercise_id") val exerciseId: Int = 0,
+    @SerialName("exercise_name") val exerciseName: String = "",
+    val type: String = "",
+    val bucket: String = "",
+    @SerialName("old_value") val oldValue: JsonElement? = null,
+    @SerialName("recommended_value") val recommendedValue: JsonElement? = null,
+    val reason: String? = null,
+    val confidence: JsonElement? = null,
+    @SerialName("notify_coach") val notifyCoach: Boolean = false,
+    @SerialName("session_date") val sessionDate: String? = null,
+)
+
+@Serializable
+data class DeloadAlertDto(
+    @SerialName("athlete_id") val athleteId: Int = 0,
+    @SerialName("athlete_name") val athleteName: String? = null,
+    val message: String? = null,
+)
+
+@Serializable
+data class RecommendationsResponse(
+    val ok: Boolean = false,
+    val counts: RecCounts = RecCounts(),
+    val items: List<RecItemDto> = emptyList(),
+    @SerialName("deload_alerts") val deloadAlerts: List<DeloadAlertDto> = emptyList(),
+)
+
+@Serializable
+data class RecDecideRequest(
+    val decision: String,
+    @SerialName("modified_value") val modifiedValue: Double? = null,
+)
+
+@Serializable
+data class AiHistoryItem(val question: String = "", val response: String = "", @SerialName("created_at") val createdAt: String = "")
+
+@Serializable
+data class AiHistoryResponse(val ok: Boolean = false, val history: List<AiHistoryItem> = emptyList())
+
+@Serializable
+data class AiChatRequest(val question: String)
+
+@Serializable
+data class AiChatResponse(val ok: Boolean = false, val answer: String? = null, val error: String? = null)
+
+@Serializable
+data class MeResponse(
+    val ok: Boolean = false,
+    val user: UserDto? = null,
+    @SerialName("ai_coach_enabled") val aiCoachEnabled: Boolean = true,
+)
+
+// ---------------- سرور ۵۱۲: برندینگ و دارایی‌های ثابت ----------------
+
+@Serializable
+data class BrandingResponse(
+    val ok: Boolean = false,
+    @SerialName("gym_name_fa") val gymNameFa: String = "",
+    @SerialName("gym_name_en") val gymNameEn: String = "",
+    @SerialName("logo_url") val logoUrl: String? = null,
+)
+
+@Serializable
+data class StaticAssetDto(
+    val url: String,
+    val dir: String = "",
+    val size: Long = 0,
+    val sha256: String? = null,
+    val mtime: Long = 0,
+)
+
+@Serializable
+data class StaticManifestResponse(
+    val ok: Boolean = false,
+    val count: Int = 0,
+    @SerialName("total_bytes") val totalBytes: Long = 0,
+    val assets: List<StaticAssetDto> = emptyList(),
+)

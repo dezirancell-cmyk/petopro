@@ -103,6 +103,10 @@ object OutboxType {
     const val CHECKIN = "CHECKIN"
     /** علامت‌گذاری اعلان‌ها به‌عنوان خوانده‌شده؛ مهم نیست و در شمارش «ارسال‌نشده‌ها» نمی‌آید */
     const val NOTIF_READ = "NOTIF_READ"
+    /** پایان هفته (/api/weeks/save): در سرور ست‌های ثبت‌شده را جمع‌بندی و پاک می‌کند؛ ترتیب Outbox آن را بعد از ست‌ها می‌فرستد */
+    const val WEEK_SAVE = "WEEK_SAVE"
+    /** تصمیم روی پیشنهاد هوشمند (تأیید/ویرایش/رد) */
+    const val REC_DECIDE = "REC_DECIDE"
 }
 
 /** صف عملیات آفلاین. ترتیب ارسال = ترتیب seq. idemKey همان X-Idempotency-Key است و هرگز عوض نمی‌شود. */
@@ -155,4 +159,15 @@ data class NotificationEntity(
     val route: String?,
     val createdAt: String,
     val isRead: Boolean,
+)
+
+/**
+ * کشِ خواندنیِ آفلاین: پاسخ JSON هر صفحه (مثل progress یا diet_plans) همان‌طور که از سرور آمده ذخیره می‌شود
+ * تا صفحه بدون اینترنت آخرین اطلاعات دریافت‌شده را نشان دهد. فقط برای «خواندن»؛ نوشتن‌ها از Outbox می‌گذرند.
+ */
+@Entity(tableName = "read_cache")
+data class ReadCacheEntity(
+    @PrimaryKey val key: String,
+    val json: String,
+    val fetchedAt: Long,
 )

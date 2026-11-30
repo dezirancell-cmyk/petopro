@@ -10,6 +10,7 @@ sealed class Screen {
     data class Workout(val dayId: Int) : Screen()
     data object InjuryList : Screen()
     data class InjuryDetail(val reportId: Int) : Screen()
+    data object AiCoach : Screen()
     data object Notifications : Screen()
     data object Settings : Screen()
 }

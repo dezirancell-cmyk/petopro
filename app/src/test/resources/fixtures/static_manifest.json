@@ -1,0 +1,47 @@
+{
+ "assets": [
+  {
+   "dir": "icons",
+   "mtime": 1795987525,
+   "sha256": "48f65fcddcac19722e5b846843cdac0ca48f3a3415ec1dede7a9a4e2cd8dbf4b",
+   "size": 23,
+   "url": "/static/icons/icon-192.png"
+  },
+  {
+   "dir": "icons",
+   "mtime": 1795900199,
+   "sha256": "c14b641946c7225e8896625e77b2c7879ee6604aca95edb1ee8865e87c034baf",
+   "size": 53,
+   "url": "/static/icons/logo-x.png"
+  },
+  {
+   "dir": "body-types",
+   "mtime": 1795987525,
+   "sha256": "485bab70a13e482016421d53d752001a85fce260deca06bf96d48176fbf1102a",
+   "size": 44,
+   "url": "/static/body-types/female/lean.webp"
+  },
+  {
+   "dir": "muscle-heatmap",
+   "mtime": 1795900199,
+   "sha256": "aefe34c565022108d98af3cb01b12e417299c71f17cf379dd2792c3303af31c9",
+   "size": 30,
+   "url": "/static/muscle-heatmap/female/front.webp"
+  },
+  {
+   "dir": "posture-issues",
+   "mtime": 1795900199,
+   "sha256": "c9168d9fa417dbf175ebe0c6ce60472708399a9273887531382b70d78a835fa5",
+   "size": 20,
+   "url": "/static/posture-issues/male/kyphosis.webp"
+  }
+ ],
+ "branding": {
+  "gym_name_en": "PetroPro",
+  "gym_name_fa": "پترو پرو",
+  "logo_url": null
+ },
+ "count": 5,
+ "ok": true,
+ "total_bytes": 170
+}

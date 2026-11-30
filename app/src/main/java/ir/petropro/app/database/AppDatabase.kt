@@ -11,8 +11,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         ProgramEntity::class, DayEntity::class, ItemEntity::class, SetLogEntity::class,
         CheckinEntity::class, OutboxEntity::class, MediaEntity::class, NotificationEntity::class,
+        ReadCacheEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -22,6 +23,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun outboxDao(): OutboxDao
     abstract fun mediaDao(): MediaDao
     abstract fun notificationDao(): NotificationDao
+    abstract fun readCacheDao(): ReadCacheDao
 
     companion object {
         const val NAME = "petropro.db"
@@ -36,7 +38,7 @@ abstract class AppDatabase : RoomDatabase() {
 }
 
 /**
- * تاریخچه: نسخه‌ی ۱ = فاز ۲، نسخه‌ی ۲ = فاز ۳ (جدول notifications).
+ * تاریخچه: نسخه‌ی ۱ = فاز ۲، نسخه‌ی ۲ = فاز ۳ (جدول notifications)، نسخه‌ی ۳ = مرحله‌ی ۲ (کش خواندنی read_cache).
  * هنگام بالا بردن version: یک Migration(n, n+1) اینجا بنویسید، در ALL بگذارید، فایل app/schemas/<n+1>.json را
  * در گیت نگه دارید و تست آن را در androidTest (MigrationTest) اضافه کنید.
  */
@@ -51,5 +53,11 @@ object Migrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2)
+    val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `read_cache` (`key` TEXT NOT NULL, `json` TEXT NOT NULL, `fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`key`))")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 }

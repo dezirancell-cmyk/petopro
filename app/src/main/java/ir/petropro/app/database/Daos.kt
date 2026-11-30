@@ -62,6 +62,9 @@ interface SetLogDao {
     @Query("DELETE FROM set_logs WHERE itemId = :itemId AND setNumber = :setNumber AND date = :date")
     suspend fun delete(itemId: Int, setNumber: Int, date: String)
 
+    @Query("DELETE FROM set_logs")
+    suspend fun deleteAll()
+
     @Query("SELECT COUNT(*) FROM set_logs WHERE date = :date AND done = 1")
     suspend fun countDone(date: String): Int
 
@@ -105,8 +108,14 @@ interface OutboxDao {
     @Query("SELECT COUNT(*) FROM outbox WHERE state IN ('PENDING','BLOCKED') AND type != 'NOTIF_READ'")
     suspend fun unsentCount(): Int
 
+    @Query("SELECT COUNT(*) FROM outbox WHERE type = :type AND state IN ('PENDING','BLOCKED')")
+    suspend fun unsentCountOfType(type: String): Int
+
     @Query("SELECT COUNT(*) FROM outbox WHERE state = 'PENDING' AND refKey = :refKey AND seq > :seq")
     suspend fun laterPendingCount(refKey: String, seq: Long): Int
+
+    @Query("SELECT COUNT(*) FROM outbox WHERE state IN ('PENDING','BLOCKED') AND refKey = :refKey")
+    suspend fun unsentCountFor(refKey: String): Int
 
     @Query("SELECT COUNT(*) FROM outbox WHERE state = 'PENDING' AND refKey = :refKey")
     suspend fun pendingCountFor(refKey: String): Int
@@ -179,4 +188,16 @@ interface NotificationDao {
 
     @Query("SELECT id FROM notifications WHERE isRead = 0")
     suspend fun unreadIds(): List<Int>
+}
+
+@Dao
+interface ReadCacheDao {
+    @Query("SELECT * FROM read_cache WHERE key = :key")
+    suspend fun get(key: String): ReadCacheEntity?
+
+    @Query("SELECT * FROM read_cache WHERE key = :key")
+    fun observe(key: String): Flow<ReadCacheEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entry: ReadCacheEntity)
 }

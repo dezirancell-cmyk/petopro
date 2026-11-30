@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import ir.petropro.app.PetroProApp
 import ir.petropro.app.core.AppContainer
 import ir.petropro.app.notifications.NotificationHelper
+import ir.petropro.app.ui.components.ProvideAssets
 import ir.petropro.app.ui.theme.PetroTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -38,7 +39,9 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             PetroTheme {
-                AppRoot(container, route) { route.value = null }
+                ProvideAssets(container) {
+                    AppRoot(container, route) { route.value = null }
+                }
             }
         }
     }

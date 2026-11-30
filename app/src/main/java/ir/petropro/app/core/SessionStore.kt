@@ -93,6 +93,15 @@ class SessionStore(private val context: Context) {
             .putInt("reminder_${kind}_m", minute).apply()
     }
 
+    /** نام و لوگوی باشگاه (عمومی؛ حتی قبل از ورود) */
+    var gymNameFa: String?
+        get() = plain.getString(KEY_GYM_NAME, null)
+        set(value) = plain.edit().putString(KEY_GYM_NAME, value).apply()
+
+    var logoUrl: String?
+        get() = plain.getString(KEY_LOGO, null)
+        set(value) = plain.edit().putString(KEY_LOGO, value).apply()
+
     val isLoggedIn: Boolean get() = !token.isNullOrEmpty()
 
     fun saveSession(token: String, userId: Int, username: String, fullName: String?, role: String) {
@@ -126,6 +135,8 @@ class SessionStore(private val context: Context) {
     companion object {
         const val KIND_WORKOUT = "workout"
         const val KIND_CHECKIN = "checkin"
+        const val KEY_GYM_NAME = "gym_name_fa"
+        const val KEY_LOGO = "logo_url"
         const val KEY_PUSH = "push_enabled"
         const val KEY_ASKED_PERM = "asked_notif_permission"
         const val KEY_SERVER = "server_url"

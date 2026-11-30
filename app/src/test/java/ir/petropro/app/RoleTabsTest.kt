@@ -44,8 +44,11 @@ class RoleTabsTest {
     }
 
     @Test fun athleteCoreOrderMatchesWeb() {
-        assertEquals(listOf("dashboard", "readiness", "myprogram"), RoleTabs.core(RoleTabs.ATHLETE).map { it.key })
-        assertEquals(listOf("dashboard", "myprogram"), RoleTabs.core(RoleTabs.COACH).map { it.key })
+        // «progress» از مرحله‌ی ۲ پیاده‌سازی شده و جزو منوی اصلی وب است
+        assertEquals(listOf("dashboard", "readiness", "myprogram", "progress"), RoleTabs.core(RoleTabs.ATHLETE).map { it.key })
+        assertEquals(listOf("dashboard", "readiness", "myprogram", "progress"), RoleTabs.core(RoleTabs.PRO_ATHLETE).map { it.key })
+        assertEquals(listOf("dashboard", "myprogram", "progress"), RoleTabs.core(RoleTabs.COACH).map { it.key })
+        assertEquals(listOf("dashboard", "myprogram", "progress"), RoleTabs.core(RoleTabs.ADMIN).map { it.key })
     }
 
     @Test fun unknownRoleFallsBackToAthlete() {

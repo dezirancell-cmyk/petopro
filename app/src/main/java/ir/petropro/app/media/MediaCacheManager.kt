@@ -62,6 +62,8 @@ class MediaCacheManager(
         mutex.withLock {
             val remoteUrls = remote.map { it.url }.toSet()
             for (m in db.mediaDao().all()) {
+                // دارایی‌های ثابت (kind=asset) با Manifest جدا مدیریت می‌شوند و اینجا پاک نمی‌شوند
+                if (m.kind == ASSET_KIND) continue
                 if (m.url !in remoteUrls) {
                     m.localPath?.let { File(it).delete() }
                     File(dir, fileNameFor(m.url) + ".part").delete()
@@ -85,6 +87,47 @@ class MediaCacheManager(
         }
         true
     }
+
+    /** ثبتِ یک دارایی ثابت (مثل لوگو) برای دانلود؛ اگر قبلاً سالم دانلود شده، چیزی تغییر نمی‌کند */
+    suspend fun registerAsset(url: String, sha256: String? = null, size: Long? = null) = withContext(Dispatchers.IO) {
+        mutex.withLock { upsertAsset(url, sha256, size) }
+    }
+
+    private suspend fun upsertAsset(url: String, sha256: String?, size: Long?) {
+        val existing = db.mediaDao().get(url)
+        val fileOk = existing?.localPath?.let { File(it).isFile } == true
+        val unchanged = existing != null && existing.state == MediaState.DONE && fileOk &&
+            (sha256 == null || sha256 == existing.expectedSha256)
+        if (unchanged) return
+        existing?.localPath?.let { File(it).delete() }
+        db.mediaDao().upsert(
+            MediaEntity(url = url, kind = ASSET_KIND, isLocal = url.startsWith("/"), expectedSha256 = sha256, expectedSize = size)
+        )
+    }
+
+    /**
+     * تصاویر ثابتِ وب (فرم بدن، نقشه‌ی عضلات، مشکلات قامتی، آیکون‌ها) را از Manifest سرور ۵۱۲ هم‌تراز می‌کند.
+     * سرورِ قدیمی‌تر (۴۰۴) بی‌صدا رد می‌شود. خروجی false = دریافت نشد.
+     */
+    suspend fun refreshStaticManifest(): Boolean = withContext(Dispatchers.IO) {
+        val resp = api.staticManifest()
+        if (!resp.isSuccessful) return@withContext false
+        val remote = resp.body()?.assets.orEmpty()
+        mutex.withLock {
+            val remoteUrls = remote.map { it.url }.toSet()
+            for (m in db.mediaDao().all()) {
+                if (m.kind == ASSET_KIND && m.url !in remoteUrls && !isBrandLogo(m.url)) {
+                    m.localPath?.let { File(it).delete() }
+                    File(dir, fileNameFor(m.url) + ".part").delete()
+                    db.mediaDao().delete(m.url)
+                }
+            }
+            for (a in remote) upsertAsset(a.url, a.sha256, a.size)
+        }
+        true
+    }
+
+    private fun isBrandLogo(url: String) = url == store.logoUrl
 
     /** دانلودِ ترتیبی و قابل‌ازسرگیری. هر خطای شبکه دانلودها را متوقف می‌کند و فایل نیمه‌کاره (.part) را نگه می‌دارد. */
     suspend fun downloadPending(): DownloadResult = withContext(Dispatchers.IO) {
@@ -192,6 +235,7 @@ class MediaCacheManager(
     }
 
     companion object {
+        const val ASSET_KIND = "asset"
         const val MAX_ATTEMPTS = 6
         const val MIN_FREE_BYTES = 100L * 1024 * 1024
         const val ASSUMED_SIZE = 5L * 1024 * 1024

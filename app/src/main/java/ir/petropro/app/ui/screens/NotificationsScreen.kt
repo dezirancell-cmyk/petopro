@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ir.petropro.app.core.Formatters
 import ir.petropro.app.ui.NotificationsViewModel
 import ir.petropro.app.ui.ViewModelFactory
 import ir.petropro.app.ui.components.EmptyState
@@ -57,7 +58,7 @@ fun NotificationsScreen(factory: ViewModelFactory, onRoute: (String?) -> Unit) {
                     if (!n.isRead) Pill("جدید", PetroColors.Yellow)
                 }
                 if (!n.body.isNullOrBlank()) Text(n.body, color = PetroColors.TextDim, fontSize = 13.sp)
-                Text(n.createdAt.replace('T', ' ').take(16), color = PetroColors.TextMute, fontSize = 11.sp)
+                Text(Formatters.isoToJalali(n.createdAt, utc = true), color = PetroColors.TextMute, fontSize = 11.sp)
             }
         }
     }

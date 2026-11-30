@@ -4,6 +4,7 @@ import ir.petropro.app.core.SessionStore
 import ir.petropro.app.core.TimeUtils
 import ir.petropro.app.data.NotificationRepository
 import ir.petropro.app.data.ProgramRepository
+import ir.petropro.app.data.ReadCacheRepository
 import ir.petropro.app.data.RefreshResult
 import ir.petropro.app.data.WorkoutRepository
 import ir.petropro.app.media.MediaCacheManager
@@ -24,6 +25,7 @@ class SyncManager(
     private val media: MediaCacheManager,
     private val scheduler: SyncScheduler,
     private val notifications: NotificationRepository,
+    private val readCache: ReadCacheRepository,
 ) {
     private val mutex = Mutex()
     private val _running = MutableStateFlow(false)
@@ -48,7 +50,9 @@ class SyncManager(
             }
             workout.pullServerState(listOf(TimeUtils.todayTehran(), TimeUtils.yesterdayTehran()))
             media.refreshManifest()
+            media.refreshStaticManifest() // تصاویر ثابتِ فرم‌ها و نقشه‌ی عضلات (سرور ۵۱۲)
             notifications.refresh() // ناموفق بودنِ اعلان‌ها همگام‌سازی را شکست نمی‌دهد
+            readCache.refreshAll(store.role)  // پیشرفت و برنامه‌ی غذایی برای نمایش آفلاین
             store.lastSyncMillis = System.currentTimeMillis()
             scheduler.enqueueMediaDownload()
             SyncOutcome.OK

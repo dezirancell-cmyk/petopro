@@ -20,7 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,15 +51,24 @@ fun PetroCard(
     }
 }
 
+/** دکمه‌ی اصلی: گرادیان آبی→بنفش مثل وب */
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Button(
-        onClick = onClick, enabled = enabled, modifier = modifier, shape = smShape,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = PetroColors.Brand, contentColor = Color.White,
-            disabledContainerColor = PetroColors.Panel2, disabledContentColor = PetroColors.TextMute,
-        ),
-    ) { Text(text, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp) }
+    val brush: Brush = if (enabled) Brush.horizontalGradient(listOf(PetroColors.Brand, PetroColors.Brand2)) else SolidColor(PetroColors.Panel2)
+    Box(
+        modifier.clip(smShape).background(brush).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = if (enabled) Color.White else PetroColors.TextMute, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp) }
+}
+
+/** دکمه‌ی لیمویی وب («+ برنامه جدید»، «ثبت پیشرفت هفته») */
+@Composable
+fun LimeButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Box(
+        modifier.clip(smShape).background(if (enabled) PetroColors.Lime else PetroColors.Panel2)
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = if (enabled) PetroColors.OnLime else PetroColors.TextMute, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
 }
 
 /** معادل .btn در وب */

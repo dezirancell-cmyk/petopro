@@ -22,6 +22,12 @@ interface ApiService {
     @POST("api/mobile/logout")
     suspend fun logoutWith(@Header("Authorization") authorization: String): Response<ResponseBody>
 
+    @GET("api/mobile/branding")
+    suspend fun branding(): Response<BrandingResponse>
+
+    @GET("api/mobile/sync/static-manifest")
+    suspend fun staticManifest(): Response<StaticManifestResponse>
+
     @GET("api/mobile/config")
     suspend fun config(): Response<ConfigResponse>
 
@@ -40,6 +46,10 @@ interface ApiService {
     @GET("api/sets/today")
     suspend fun setsForDate(@Query("date") date: String): Response<SetsTodayResponse>
 
+    /** خواندن عمومی JSON برای کشِ آفلاین صفحه‌ها (پیشرفت، تغذیه، ...) */
+    @GET
+    suspend fun getJson(@Url path: String): Response<ResponseBody>
+
     @POST("api/mobile/devices")
     suspend fun registerDevice(@Body body: DeviceRegisterRequest): Response<OkResponse>
 
@@ -48,6 +58,9 @@ interface ApiService {
         @Query("after_id") afterId: Int? = null,
         @Query("limit") limit: Int = 100,
     ): Response<NotificationsResponse>
+
+    @POST("api/ai-coach/chat")
+    suspend fun aiChat(@Body body: AiChatRequest): Response<AiChatResponse>
 
     @GET("api/injury-reports")
     suspend fun injuryReports(): Response<InjuryListResponse>

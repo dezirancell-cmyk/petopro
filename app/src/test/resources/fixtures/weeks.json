@@ -1,0 +1,41 @@
+{
+ "ok": true,
+ "weeks": [
+  {
+   "body_weight_kg": 70.5,
+   "created_at": "2026-11-05 10:00:00",
+   "done_sets": 30,
+   "id": 1,
+   "pct": 80,
+   "pr_count": 1,
+   "total_calories": 2100.0,
+   "total_sets": 30,
+   "total_tonnage": 5200.0,
+   "week_number": 1
+  },
+  {
+   "body_weight_kg": 71.0,
+   "created_at": "2026-11-10 10:00:00",
+   "done_sets": 34,
+   "id": 2,
+   "pct": 92,
+   "pr_count": 2,
+   "total_calories": 2100.0,
+   "total_sets": 34,
+   "total_tonnage": 6100.0,
+   "week_number": 2
+  },
+  {
+   "body_weight_kg": 71.5,
+   "created_at": "2026-11-15 10:00:00",
+   "done_sets": 36,
+   "id": 3,
+   "pct": 100,
+   "pr_count": 3,
+   "total_calories": 2100.0,
+   "total_sets": 36,
+   "total_tonnage": 7000.0,
+   "week_number": 3
+  }
+ ]
+}

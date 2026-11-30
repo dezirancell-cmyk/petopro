@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.widget.Toast
 import ir.petropro.app.core.AppContainer
+import ir.petropro.app.core.Formatters
 import ir.petropro.app.data.InjuryConversation
 import ir.petropro.app.data.Loaded
 import ir.petropro.app.domain.RoleTabs
@@ -190,6 +191,6 @@ private fun MessageBubble(m: InjuryMessageDto, mine: Boolean) {
     PetroCard(padding = 12) {
         Text(if (mine) "شما" else m.senderName.orEmpty(), color = if (mine) PetroColors.Brand else PetroColors.Green, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Text(m.message, color = PetroColors.Text, fontSize = 14.sp)
-        Text(m.createdAt.replace('T', ' ').take(16), color = PetroColors.TextMute, fontSize = 11.sp)
+        Text(Formatters.isoToJalali(m.createdAt), color = PetroColors.TextMute, fontSize = 11.sp)
     }
 }

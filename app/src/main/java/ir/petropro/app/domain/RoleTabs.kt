@@ -56,7 +56,7 @@ object RoleTabs {
     )
 
     /** تب‌هایی که تا این فاز در اپ کار می‌کنند */
-    val IMPLEMENTED: Set<String> = setOf("dashboard", "myprogram", "readiness", "injuries")
+    val IMPLEMENTED: Set<String> = setOf("dashboard", "myprogram", "readiness", "progress", "injuries", "recommendations", "ai_coach")
 
     private fun roleOrDefault(role: String?) = if (role != null && ALL.containsKey(role)) role else ATHLETE
 

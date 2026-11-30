@@ -24,6 +24,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -37,19 +40,32 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.petropro.app.core.AppContainer
 import ir.petropro.app.domain.RoleTabs
+import androidx.lifecycle.viewmodel.compose.viewModel
+import ir.petropro.app.ui.components.AssetImage
 import ir.petropro.app.ui.components.Banner
 import ir.petropro.app.ui.components.TablerIcon
+import ir.petropro.app.ui.screens.AiCoachScreen
 import ir.petropro.app.ui.screens.CheckinScreen
 import ir.petropro.app.ui.screens.DashboardScreen
 import ir.petropro.app.ui.screens.InjuryDetailScreen
+import ir.petropro.app.ui.screens.LogoutDialog
 import ir.petropro.app.ui.screens.InjuryListScreen
 import ir.petropro.app.ui.screens.MyProgramScreen
 import ir.petropro.app.ui.screens.NotificationsScreen
+import ir.petropro.app.ui.screens.ProgressScreen
+import ir.petropro.app.ui.screens.RecommendationsScreen
 import ir.petropro.app.ui.screens.SettingsScreen
 import ir.petropro.app.ui.screens.WorkoutScreen
 import ir.petropro.app.ui.theme.PetroColors
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+
+private fun roleFa(role: String?) = when (role) {
+    RoleTabs.ADMIN -> "مدیر"
+    RoleTabs.COACH -> "مربی"
+    RoleTabs.PRO_ATHLETE -> "ورزشکار پرو"
+    else -> "ورزشکار"
+}
 
 @Composable
 fun AppRoot(container: AppContainer, routeFlow: StateFlow<String?>, onRouteConsumed: () -> Unit) {
@@ -76,15 +92,19 @@ fun AppRoot(container: AppContainer, routeFlow: StateFlow<String?>, onRouteConsu
     val online by container.networkMonitor.isOnline.collectAsStateWithLifecycle()
 
     val screen = navigator.current
+    val settingsVm: SettingsViewModel = viewModel(factory = factory)
+    var showLogout by remember { mutableStateOf(false) }
+    var unsent by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().background(PetroColors.Bg).statusBarsPadding()) {
         TopBar(
             title = titleOf(screen, role),
             canBack = navigator.canPop,
             onBack = { navigator.pop() },
             syncing = syncing,
-            online = online,
             unread = unread,
-            onSync = { scope.launch { container.syncManager.syncAll() } },
+            roleLabel = roleFa(role),
+            brandName = store.gymNameFa ?: "پترو پرو",
+            logoUrl = store.logoUrl,
             onBell = { navigator.push(Screen.Notifications) },
             onSettings = { navigator.push(Screen.Settings) },
         )
@@ -105,15 +125,19 @@ fun AppRoot(container: AppContainer, routeFlow: StateFlow<String?>, onRouteConsu
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (screen) {
                 is Screen.Tab -> when (screen.key) {
-                    "dashboard" -> DashboardScreen(container, role, navigator, online, syncing, pending, unread)
+                    "dashboard" -> DashboardScreen(container, factory, role, navigator, online, syncing, pending, unread)
                     "myprogram" -> MyProgramScreen(factory, navigator)
                     "readiness" -> CheckinScreen(factory)
+                    "progress" -> ProgressScreen(factory)
+                    "recommendations" -> RecommendationsScreen(factory)
+                    "ai_coach" -> AiCoachScreen(container, factory)
                     "injuries" -> InjuryListScreen(container, role) { navigator.push(Screen.InjuryDetail(it)) }
-                    else -> DashboardScreen(container, role, navigator, online, syncing, pending, unread)
+                    else -> DashboardScreen(container, factory, role, navigator, online, syncing, pending, unread)
                 }
                 is Screen.Workout -> WorkoutScreen(container, screen.dayId)
                 is Screen.InjuryList -> InjuryListScreen(container, role) { navigator.push(Screen.InjuryDetail(it)) }
                 is Screen.InjuryDetail -> InjuryDetailScreen(container, screen.reportId)
+                is Screen.AiCoach -> AiCoachScreen(container, factory)
                 is Screen.Notifications -> NotificationsScreen(factory) { navigator.openRoute(it, role) }
                 is Screen.Settings -> SettingsScreen(container, factory)
             }
@@ -122,11 +146,18 @@ fun AppRoot(container: AppContainer, routeFlow: StateFlow<String?>, onRouteConsu
                     tabs = RoleTabs.core(role),
                     selected = screen.key,
                     onSelect = { navigator.selectTab(it) },
+                    onExit = { scope.launch { unsent = settingsVm.unsentCount(); showLogout = true } },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
         }
     }
+    LogoutHost(showLogout, settingsVm, unsent) { showLogout = false }
+}
+
+@Composable
+private fun LogoutHost(show: Boolean, vm: SettingsViewModel, unsent: Int, onDismiss: () -> Unit) {
+    if (show) LogoutDialog(vm, unsent, onDismiss)
 }
 
 private fun titleOf(screen: Screen, role: String?): String = when (screen) {
@@ -134,15 +165,16 @@ private fun titleOf(screen: Screen, role: String?): String = when (screen) {
     is Screen.Workout -> "تمرین"
     is Screen.InjuryList -> "آسیب‌دیدگی"
     is Screen.InjuryDetail -> "گفتگوی گزارش"
+    is Screen.AiCoach -> "AI Coach"
     is Screen.Notifications -> "اعلان‌ها"
     is Screen.Settings -> "تنظیمات برنامه"
 }
 
-/** معادل .topbar وب */
+/** معادل هدر وب: لوگو و نام باشگاه سمت راست؛ زنگ اعلان، نقش کاربر و تنظیمات سمت چپ. در صفحه‌های داخلی: دکمه‌ی برگشت + عنوان. */
 @Composable
 private fun TopBar(
-    title: String, canBack: Boolean, onBack: () -> Unit, syncing: Boolean, online: Boolean,
-    unread: Int, onSync: () -> Unit, onBell: () -> Unit, onSettings: () -> Unit,
+    title: String, canBack: Boolean, onBack: () -> Unit, syncing: Boolean, unread: Int,
+    roleLabel: String, brandName: String, logoUrl: String?, onBell: () -> Unit, onSettings: () -> Unit,
 ) {
     Surface(color = Color(0xD9141A2A), border = BorderStroke(1.dp, PetroColors.Border)) {
         Row(
@@ -152,22 +184,27 @@ private fun TopBar(
         ) {
             if (canBack) {
                 IconAction(onClick = onBack) { TablerIcon("arrow-right", fallback = "›") }
+                Text(title, color = PetroColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(horizontal = 6.dp))
+            } else {
+                AssetImage(
+                    logoUrl,
+                    Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Color.White),
+                    fallback = { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { TablerIcon("barbell", tint = PetroColors.OnLime, fallback = "P") } },
+                )
+                Text(brandName, color = PetroColors.Text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
             }
-            Text(title, color = PetroColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(horizontal = 6.dp))
-            IconAction(onClick = onSync) {
-                when {
-                    syncing -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = PetroColors.Brand)
-                    !online -> TablerIcon("wifi-off", tint = PetroColors.TextMute, fallback = "⌀")
-                    else -> TablerIcon("refresh", fallback = "⟳")
-                }
-            }
+            if (syncing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = PetroColors.Lime)
             IconAction(onClick = onBell) {
                 Box {
                     TablerIcon("bell", fallback = "🔔")
-                    if (unread > 0) {
-                        Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(PetroColors.Red))
-                    }
+                    if (unread > 0) Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(PetroColors.Red))
                 }
+            }
+            if (!canBack) {
+                Box(
+                    Modifier.clip(RoundedCornerShape(99.dp)).background(PetroColors.Green.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(roleLabel, color = PetroColors.Green, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
             }
             IconAction(onClick = onSettings) { TablerIcon("settings", fallback = "⚙") }
         }
@@ -179,33 +216,39 @@ private fun IconAction(onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) { content() }
 }
 
-/** معادل .tabbar وب: منوی شناور پایین با گوشه‌ی ۲۰ و حاشیه‌ی border */
+/** معادل .tabbar وب: منوی شناور پایین؛ تب فعال لیمویی و در انتها «خروج» قرمز */
 @Composable
 private fun FloatingTabBar(
-    tabs: List<ir.petropro.app.domain.TabDef>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier,
+    tabs: List<ir.petropro.app.domain.TabDef>, selected: String, onSelect: (String) -> Unit, onExit: () -> Unit, modifier: Modifier = Modifier,
 ) {
-    if (tabs.isEmpty()) return
     Surface(
-        modifier = modifier.navigationBarsPadding().padding(bottom = 16.dp),
-        shape = RoundedCornerShape(20.dp),
+        modifier = modifier.navigationBarsPadding().padding(bottom = 16.dp, start = 12.dp, end = 12.dp),
+        shape = RoundedCornerShape(24.dp),
         color = PetroColors.TabBar,
         border = BorderStroke(1.dp, PetroColors.Border),
         shadowElevation = 12.dp,
     ) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             for (t in tabs) {
                 val active = t.key == selected
-                val tint = if (active) PetroColors.Brand else PetroColors.TextDim
+                val tint = if (active) PetroColors.Lime else PetroColors.TextDim
                 Column(
-                    Modifier.clip(RoundedCornerShape(12.dp))
-                        .background(if (active) PetroColors.Brand.copy(alpha = 0.14f) else Color.Transparent)
+                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                        .background(if (active) PetroColors.Lime.copy(alpha = 0.14f) else Color.Transparent)
                         .clickable { onSelect(t.key) }
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     TablerIcon(t.icon, tint = tint, size = 22.dp)
-                    Text(t.label, color = tint, fontSize = 11.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+                    Text(t.label, color = tint, fontSize = 11.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
                 }
+            }
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable(onClick = onExit).padding(horizontal = 4.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                TablerIcon("logout", tint = PetroColors.Red, size = 22.dp, fallback = "⎋")
+                Text("خروج", color = PetroColors.Red, fontSize = 11.sp, maxLines = 1)
             }
         }
     }

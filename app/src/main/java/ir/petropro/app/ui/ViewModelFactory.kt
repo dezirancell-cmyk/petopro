@@ -13,6 +13,11 @@ class ViewModelFactory(private val container: AppContainer, private val dayId: I
             modelClass.isAssignableFrom(WorkoutViewModel::class.java) -> WorkoutViewModel(container, dayId)
             modelClass.isAssignableFrom(CheckinViewModel::class.java) -> CheckinViewModel(container)
             modelClass.isAssignableFrom(NotificationsViewModel::class.java) -> NotificationsViewModel(container)
+            modelClass.isAssignableFrom(ProgressViewModel::class.java) -> ProgressViewModel(container)
+            modelClass.isAssignableFrom(DietViewModel::class.java) -> DietViewModel(container)
+            modelClass.isAssignableFrom(RecommendationsViewModel::class.java) -> RecommendationsViewModel(container)
+            modelClass.isAssignableFrom(AiCoachViewModel::class.java) -> AiCoachViewModel(container)
+            modelClass.isAssignableFrom(DashboardViewModel::class.java) -> DashboardViewModel(container)
             modelClass.isAssignableFrom(SettingsViewModel::class.java) -> SettingsViewModel(container)
             else -> throw IllegalArgumentException("ViewModel ناشناخته: ${modelClass.name}")
         }

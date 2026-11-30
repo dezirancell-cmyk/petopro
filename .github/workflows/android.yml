@@ -37,9 +37,6 @@ jobs:
           python3 scripts/gen_tabler_map.py "$css" app/src/main/assets/tabler-map.json
           ls -la app/src/main/assets app/src/main/assets/fonts
 
-      - name: Unit tests
-        run: gradle testDebugUnitTest --stacktrace
-
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
 
@@ -48,6 +45,9 @@ jobs:
         with:
           name: petropro-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      - name: Unit tests
+        run: gradle testDebugUnitTest --stacktrace
 
       - name: Upload test reports
         if: always()

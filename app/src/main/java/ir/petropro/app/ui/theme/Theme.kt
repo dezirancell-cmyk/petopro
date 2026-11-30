@@ -33,6 +33,9 @@ object PetroColors {
     val Green = Color(0xFF37C98F)
     val Red = Color(0xFFFF5C72)
     val Yellow = Color(0xFFC6FF3A)
+    /** رنگ نئونی برجسته‌ی وب: تب فعال، دکمه‌ی «برنامه جدید» و «ثبت پیشرفت هفته» */
+    val Lime = Color(0xFFC6FF3A)
+    val OnLime = Color(0xFF0F1420)
     val TabBar = Color(0xEB141A2A) // rgba(20,26,42,.92)
 }
 

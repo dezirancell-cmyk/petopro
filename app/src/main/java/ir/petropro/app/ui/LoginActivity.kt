@@ -5,6 +5,18 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.lifecycleScope
+import ir.petropro.app.ui.components.AssetImage
+import ir.petropro.app.ui.components.ProvideAssets
+import ir.petropro.app.ui.components.TablerIcon
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,18 +65,26 @@ class LoginActivity : ComponentActivity() {
         val reauth = intent.getBooleanExtra(EXTRA_REAUTH, false)
         setContent {
             PetroTheme {
+                ProvideAssets((application as PetroProApp).container) {
                 LoginScreen(
                     viewModel = viewModel,
                     reauth = reauth,
                     initialServer = store.serverUrl ?: BuildConfig.DEFAULT_SERVER_URL,
                     initialUser = if (reauth) store.username.orEmpty() else "",
+                    brandName = store.gymNameFa,
+                    logoUrl = store.logoUrl,
                     onSuccess = {
                         startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
                         finish()
                     },
                 )
+                }
             }
         }
+        // نام/لوگوی باشگاه (عمومی) برای نمایش در همین صفحه
+        val c = (application as PetroProApp).container
+        if (store.serverUrl.isNullOrBlank() && BuildConfig.DEFAULT_SERVER_URL.isNotBlank()) store.serverUrl = BuildConfig.DEFAULT_SERVER_URL
+        lifecycleScope.launch { c.branding.refresh() }
     }
 
     companion object {
@@ -74,7 +94,7 @@ class LoginActivity : ComponentActivity() {
 
 @Composable
 private fun LoginScreen(
-    viewModel: LoginViewModel, reauth: Boolean, initialServer: String, initialUser: String, onSuccess: () -> Unit,
+    viewModel: LoginViewModel, reauth: Boolean, initialServer: String, initialUser: String, brandName: String?, logoUrl: String?, onSuccess: () -> Unit,
 ) {
     // اگر آدرس سرور داخل برنامه (gradle.properties) تنظیم شده باشد، کادر آدرس نمایش داده نمی‌شود
     val serverLocked = BuildConfig.DEFAULT_SERVER_URL.isNotBlank()
@@ -101,7 +121,14 @@ private fun LoginScreen(
         Modifier.fillMaxSize().background(PetroColors.Bg).verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("ورود به پترو پرو", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = PetroColors.Brand, modifier = Modifier.padding(top = 48.dp, bottom = 8.dp))
+        Row(Modifier.padding(top = 40.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AssetImage(
+                logoUrl,
+                Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(Color.White),
+                fallback = { Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) { TablerIcon("barbell", tint = PetroColors.OnLime, size = 30.dp, fallback = "P") } },
+            )
+            Text("ورود به ${brandName ?: "پترو پرو"}", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = PetroColors.Text)
+        }
         if (reauth) {
             Banner("نشست شما منقضی شده است. برای ادامه دوباره وارد شوید؛ اطلاعات ثبت‌شده‌ی آفلاین حفظ می‌شود.", PetroColors.Yellow)
         }

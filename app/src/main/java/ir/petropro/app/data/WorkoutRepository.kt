@@ -57,10 +57,30 @@ class WorkoutRepository(private val api: ApiService, private val db: AppDatabase
     }
 
     /**
+     * پایان هفته: همان کاری که وب می‌کند (وزن بدن ← /api/weeks/save). سرور ست‌های هفته را جمع‌بندی و پاک می‌کند، پس
+     * اینجا هم فوراً ست‌های محلی پاک می‌شوند (برنامه برای هفته‌ی بعد بازنشانی می‌شود). عملیات در Outbox بعد از همه‌ی
+     * ست‌های ارسال‌نشده می‌ایستد، پس ثبت‌های آفلاین قبل از جمع‌بندی به سرور می‌رسند و چیزی گم نمی‌شود.
+     */
+    suspend fun saveWeek(weightKg: Double) {
+        db.withTransaction {
+            db.outboxDao().insert(
+                OutboxEntity(
+                    idemKey = UUID.randomUUID().toString(), type = OutboxType.WEEK_SAVE, path = "api/weeks/save",
+                    bodyJson = json.encodeToString(ir.petropro.app.network.WeekSaveRequest.serializer(), ir.petropro.app.network.WeekSaveRequest(weightKg)),
+                    createdAt = System.currentTimeMillis(), refKey = WEEK_SAVE_REF,
+                )
+            )
+            db.setLogDao().deleteAll()
+        }
+    }
+
+    /**
      * وضعیت سرور را برای چند تاریخ می‌گیرد و فقط ردیف‌های «تمیز» (بدون تغییر ارسال‌نشده) را با آن هم‌تراز می‌کند.
      * ردیف‌های dirty دست‌نخورده می‌مانند تا Outbox تکلیفشان را روشن کند (ثبت آفلاین هرگز گم نمی‌شود).
      */
     suspend fun pullServerState(dates: List<String>): Boolean {
+        // اگر «پایان هفته» هنوز به سرور نرسیده، سرور ست‌های قدیمی را دارد؛ نباید دوباره روی صفحه برگردند
+        if (db.outboxDao().unsentCountFor(WEEK_SAVE_REF) > 0) return true
         for (date in dates) {
             val resp = api.setsForDate(date)
             if (!resp.isSuccessful) return false
@@ -91,6 +111,7 @@ class WorkoutRepository(private val api: ApiService, private val db: AppDatabase
     }
 
     companion object {
+        const val WEEK_SAVE_REF = "week-save"
         fun refKey(itemId: Int, setNumber: Int, date: String) = "set:$itemId:$setNumber:$date"
     }
 }

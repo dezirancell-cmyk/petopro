@@ -37,6 +37,15 @@ class ProgramViewModel(private val c: AppContainer) : ViewModel() {
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProgramUi(null, emptyList()))
 
+    suspend fun suggestedWeight(): Double? = c.readCache.lastBodyWeight()
+
+    fun saveWeek(weightKg: Double) {
+        viewModelScope.launch {
+            c.workoutRepository.saveWeek(weightKg)
+            c.scheduler.kickOutbox()
+        }
+    }
+
     fun refresh(onDone: (SyncOutcome) -> Unit) {
         viewModelScope.launch { onDone(c.syncManager.syncAll()) }
     }
