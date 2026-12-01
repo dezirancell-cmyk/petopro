@@ -172,7 +172,11 @@ private fun LogoutHost(show: Boolean, vm: SettingsViewModel, unsent: Int, onDism
 }
 
 private fun titleOf(screen: Screen, role: String?): String = when (screen) {
-    is Screen.Tab -> RoleTabs.find(role, screen.key)?.label ?: if (screen.key == "injuries") "آسیب‌دیدگی" else "پترو پرو"
+    is Screen.Tab -> RoleTabs.find(role, screen.key)?.label ?: when (screen.key) {
+        "injuries" -> "آسیب‌دیدگی"
+        "requests" -> "درخواست برنامه"
+        else -> "پترو پرو"
+    }
     is Screen.Workout -> "تمرین"
     is Screen.InjuryList -> "آسیب‌دیدگی"
     is Screen.InjuryDetail -> "گفتگوی گزارش"

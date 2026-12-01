@@ -42,9 +42,12 @@ object RoleTabs {
             TabDef("athletes", "ورزشکاران من", "users"), programs, nutrition, library, checkin, analysis,
             recommendations, coachAssistant, injuries, athletesProgress,
         ),
-        // در وب «recommendations» در TABS ورزشکار هست ولی در EXTRA_TAB_KEYS او نیست (فقط پرو) → برای ورزشکار نمایش داده نمی‌شود
-        ATHLETE to listOf(dashboard, readiness, myprogram, progress, aiCoach, TabDef("requests", "درخواست برنامه", "inbox")),
-        PRO_ATHLETE to listOf(dashboard, readiness, myprogram, progress, aiCoach, recommendations, TabDef("requests", "درخواست برنامه", "inbox")),
+        // در وب TABS ورزشکار ۶ عضو دارد (…، ai_coach و recommendations) ولی EXTRA_TAB_KEYS او فقط
+        // ['ai_coach'] است؛ recommendations فقط در EXTRA پروست و برای ورزشکار عادی نمایش داده نمی‌شود.
+        // «requests» هم در وب اصلاً تب نیست — فرم درخواست داخل «برنامه من» باز می‌شود
+        // (دکمه‌ی «درخواست برنامه جدید»)؛ پس در لیست تب‌های ورزشکار نمی‌آید.
+        ATHLETE to listOf(dashboard, readiness, myprogram, progress, aiCoach),
+        PRO_ATHLETE to listOf(dashboard, readiness, myprogram, progress, aiCoach, recommendations),
     )
 
     /** تب‌های اصلی منوی شناور پایین (CORE_TAB_KEYS در وب) */
