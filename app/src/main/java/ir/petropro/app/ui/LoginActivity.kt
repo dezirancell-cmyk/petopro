@@ -47,10 +47,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -345,10 +347,27 @@ private fun AuthLabel(text: String) {
 /** فیلد شماره‌موبایل وب: وسط‌چین، LTR، درشت ۲۶px، با فرمت‌دهیِ خودکار «0912  345 6789». */
 @Composable
 private fun PhoneField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    // باگِ کرسر (گزارش‌شده: تایپِ «09169832500» به‌صورت «0916  325  0089» درمی‌آمد و ورود خطا می‌داد):
+    // فیلد با value رشته‌ای، وقتی فرمت فاصله اضافه می‌کند («09169» ← «0916  9»)، کرسر را سرِ
+    // جایِ قبلی نگه می‌دارد؛ رقم‌های بعدی وسطِ شماره درج می‌شوند و شماره به‌هم می‌ریزد (در
+    // واقع رشته‌ی ذخیره‌شده «09163250089» می‌شد؛ یعنی شماره‌ی اشتباه، پس سرور ورود را رد می‌کرد).
+    // در وب با el.value = ... کرسر خودکار به انتها می‌رود؛ اینجا با TextFieldValue و انتخابِ
+    // صریحِ انتها بعد از هر فرمت، همان رفتار را می‌سازیم. این اصلاح هم برای ورود و هم برای
+    // ثبت‌نام است (هر دو از همین PhoneField استفاده می‌کنند).
+    var field by remember {
+        mutableStateOf(TextFieldValue(PhoneFormat.format(value), TextRange(PhoneFormat.format(value).length)))
+    }
+    if (field.text != value) {
+        field = TextFieldValue(PhoneFormat.format(value), TextRange(PhoneFormat.format(value).length))
+    }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         OutlinedTextField(
-            value = value,
-            onValueChange = { onValueChange(PhoneFormat.format(it)) },
+            value = field,
+            onValueChange = { new ->
+                val formatted = PhoneFormat.format(new.text)
+                field = TextFieldValue(formatted, TextRange(formatted.length))
+                onValueChange(formatted)
+            },
             modifier = modifier.fillMaxWidth(),
             singleLine = true,
             colors = petroFieldColors(),

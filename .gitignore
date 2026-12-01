@@ -10,4 +10,7 @@
 app/build/
 *.jks
 *.keystore
+# استثنا: کی‌استورِ دیباگِ مشترک (keystore/debug.keystore) باید در گیت باشد تا همه‌ی
+# بیلدهای CI با یک امضا ساخته شوند و نسخه‌ی جدید بدون پاک‌کردنِ قبلی نصب شود.
+!keystore/debug.keystore
 google-services.json

@@ -13,8 +13,8 @@ android {
         applicationId = "ir.petropro.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 16
-        versionName = "0.13.8"
+        versionCode = 18
+        versionName = "0.13.10"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         val defaultServer = providers.gradleProperty("petropro.defaultServerUrl").getOrElse("")
@@ -23,8 +23,21 @@ android {
             providers.gradleProperty("petropro.allowCleartext").getOrElse("false")
     }
 
+    // امضای دیباگ با کی‌استورِ ثابتِ keystore/debug.keystore (نه کلیدِ تصادفیِ هر رانرِ CI)؛
+    // وگرنه هر بیلد امضای متفاوتی دارد و اندروید نصبِ نسخه‌ی جدید روی قبلی را رد می‌کند.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("../keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+            storeType = "pkcs12"
+        }
+    }
+
     buildTypes {
         debug {
+            signingConfig = signingConfigs.getByName("debug")
             manifestPlaceholders["usesCleartext"] = "true"
         }
         release {

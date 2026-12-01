@@ -41,6 +41,18 @@ class PhoneFormatTest {
         assertFalse(PhoneFormat.isValidMobile(""))
     }
 
+    @Test fun typingReportedNumberKeyByKeyKeepsOrder() {
+        // رگرسیونِ گزارشِ ۱ دسامبر: تایپِ «09169832500» رقم‌به‌رقم (هر بار الحاق در انتها + فرمت)
+        // باید دقیقاً «0916  983 2500» بدهد و digitsOnly آن همان شماره‌ی تایپ‌شده باشد؛
+        // نه «0916  325 0089» که از درجِ رقم‌ها در جایِ اشتباهِ کرسر به‌وجود می‌آمد.
+        val typed = "09169832500"
+        var shown = ""
+        for (ch in typed) shown = PhoneFormat.format(shown + ch)
+        assertEquals("0916  983 2500", shown)
+        assertEquals(typed, PhoneFormat.digitsOnly(shown))
+        assertTrue(PhoneFormat.isValidMobile(shown))
+    }
+
     @Test fun captchaIsSumOfTwoNumbers1To20() {
         val random = Random(42)
         repeat(20) {
