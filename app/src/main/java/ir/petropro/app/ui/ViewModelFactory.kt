@@ -5,6 +5,9 @@ import androidx.lifecycle.ViewModelProvider
 import ir.petropro.app.core.AppContainer
 
 class ViewModelFactory(private val container: AppContainer, private val dayId: Int = 0) : ViewModelProvider.Factory {
+    /** دسترسی صفحه‌ها به مخزن‌ها (مثلاً خروجی پیشرفت و شمارنده‌ی آب) */
+    val appContainer: AppContainer get() = container
+
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         val vm: ViewModel = when {
@@ -19,6 +22,16 @@ class ViewModelFactory(private val container: AppContainer, private val dayId: I
             modelClass.isAssignableFrom(AiCoachViewModel::class.java) -> AiCoachViewModel(container)
             modelClass.isAssignableFrom(DashboardViewModel::class.java) -> DashboardViewModel(container)
             modelClass.isAssignableFrom(SettingsViewModel::class.java) -> SettingsViewModel(container)
+            modelClass.isAssignableFrom(LibraryViewModel::class.java) -> LibraryViewModel(container)
+            modelClass.isAssignableFrom(BodyAnalysisViewModel::class.java) -> BodyAnalysisViewModel(container)
+            modelClass.isAssignableFrom(RequestsViewModel::class.java) -> RequestsViewModel(container)
+            modelClass.isAssignableFrom(AthletesViewModel::class.java) -> AthletesViewModel(container)
+            modelClass.isAssignableFrom(ProgramsViewModel::class.java) -> ProgramsViewModel(container)
+            modelClass.isAssignableFrom(ProgramBuilderViewModel::class.java) -> ProgramBuilderViewModel(container)
+            modelClass.isAssignableFrom(DietBuilderViewModel::class.java) -> DietBuilderViewModel(container)
+            modelClass.isAssignableFrom(SuggestViewModel::class.java) -> SuggestViewModel(container)
+            modelClass.isAssignableFrom(ReadinessViewModel::class.java) -> ReadinessViewModel(container)
+            modelClass.isAssignableFrom(WaterViewModel::class.java) -> WaterViewModel(container)
             else -> throw IllegalArgumentException("ViewModel ناشناخته: ${modelClass.name}")
         }
         return vm as T

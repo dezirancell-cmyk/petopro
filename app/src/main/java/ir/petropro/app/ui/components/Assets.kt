@@ -6,13 +6,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bumptech.glide.Glide
 import ir.petropro.app.core.AppContainer
+import ir.petropro.app.media.MediaCrypto
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** نگاشت «آدرس سرور ← مسیر فایل دانلودشده» برای تصاویر ثابت (لوگو، فرم بدن، نقشه‌ی عضلات، ...) */
@@ -25,21 +31,48 @@ fun ProvideAssets(container: AppContainer, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalAssetPaths provides map) { content() }
 }
 
-/** تصویر ثابت از فایل محلی؛ اگر هنوز دانلود نشده (یا SVG)، fallback نشان داده می‌شود. آفلاین هم کار می‌کند. */
+/**
+ * تصویر ثابت از فایل محلی؛ اگر هنوز دانلود نشده (یا SVG)، fallback نشان داده می‌شود. آفلاین هم کار می‌کند.
+ * از ۰٫۱۰ فایلِ روی دیسک رمز شده (.enc) است و در حافظه رمزگشایی می‌شود (SVGها رمز نمی‌شوند و همان fallback را می‌گیرند).
+ * گوشه‌های گرد با clipToOutline روی خودِ ImageView اعمال می‌شود، چون clip در Compose نمای AndroidView را نمی‌بُرد.
+ */
 @Composable
-fun AssetImage(url: String?, modifier: Modifier = Modifier, fallback: @Composable () -> Unit = {}) {
+fun AssetImage(
+    url: String?,
+    modifier: Modifier = Modifier,
+    fallback: @Composable () -> Unit = {},
+    cornerRadiusDp: androidx.compose.ui.unit.Dp = 0.dp,
+) {
+    val context = LocalContext.current
     val path = url?.let { LocalAssetPaths.current[it] }
-    val file = path?.let { File(it) }?.takeIf { it.isFile && !it.name.endsWith(".svg", ignoreCase = true) }
-    if (file == null) {
+    val isSvg = url?.substringBefore('?')?.endsWith(".svg", ignoreCase = true) == true
+    val file = remember(path) { if (isSvg) null else path?.let { File(it) }?.takeIf { it.isFile } }
+    val bytes by produceState<ByteArray?>(initialValue = null, file) {
+        value = if (file == null) null else withContext(Dispatchers.IO) { MediaCrypto.openBytes(context, file) }
+    }
+    if (file == null || bytes == null) {
         Box(modifier) { fallback() }
     } else {
+        val data = bytes!!
         AndroidView(
             modifier = modifier,
-            factory = { ctx -> ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER } },
+            factory = { ctx ->
+                ImageView(ctx).apply {
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    if (cornerRadiusDp > 0.dp) {
+                        clipToOutline = true
+                        outlineProvider = object : android.view.ViewOutlineProvider() {
+                            override fun getOutline(v: android.view.View, outline: android.graphics.Outline) {
+                                outline.setRoundRect(0, 0, v.width, v.height, cornerRadiusDp.value * v.resources.displayMetrics.density)
+                            }
+                        }
+                    }
+                }
+            },
             update = { iv ->
                 if (iv.tag != file.absolutePath) {
                     iv.tag = file.absolutePath
-                    Glide.with(iv).load(file).into(iv)
+                    Glide.with(iv).load(data).into(iv)
                 }
             },
         )

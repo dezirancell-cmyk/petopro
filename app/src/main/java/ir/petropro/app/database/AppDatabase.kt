@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CheckinEntity::class, OutboxEntity::class, MediaEntity::class, NotificationEntity::class,
         ReadCacheEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -38,7 +38,8 @@ abstract class AppDatabase : RoomDatabase() {
 }
 
 /**
- * تاریخچه: نسخه‌ی ۱ = فاز ۲، نسخه‌ی ۲ = فاز ۳ (جدول notifications)، نسخه‌ی ۳ = مرحله‌ی ۲ (کش خواندنی read_cache).
+ * تاریخچه: نسخه‌ی ۱ = فاز ۲، نسخه‌ی ۲ = فاز ۳ (جدول notifications)، نسخه‌ی ۳ = مرحله‌ی ۲ (کش خواندنی read_cache)،
+ * نسخه‌ی ۴ = مرحله‌ی ۳ (ستون isLibrary در media برای رسانه‌های کتابخانه‌ی آفلاین).
  * هنگام بالا بردن version: یک Migration(n, n+1) اینجا بنویسید، در ALL بگذارید، فایل app/schemas/<n+1>.json را
  * در گیت نگه دارید و تست آن را در androidTest (MigrationTest) اضافه کنید.
  */
@@ -59,5 +60,11 @@ object Migrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+    val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `media` ADD COLUMN `isLibrary` INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 }

@@ -162,6 +162,12 @@ interface MediaDao {
     @Query("SELECT COUNT(*) FROM media")
     fun observeTotalCount(): Flow<Int>
 
+    @Query("SELECT COUNT(*) FROM media WHERE isLibrary = 1 AND state = 'DONE'")
+    fun observeLibraryDoneCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM media WHERE isLibrary = 1")
+    fun observeLibraryTotalCount(): Flow<Int>
+
     @Query("SELECT COALESCE(SUM(sizeBytes), 0) FROM media WHERE state = 'DONE'")
     fun observeDoneBytes(): Flow<Long>
 }

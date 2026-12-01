@@ -6,13 +6,43 @@ import ir.petropro.app.database.DayEntity
 import ir.petropro.app.database.ItemEntity
 import ir.petropro.app.database.ProgramEntity
 import ir.petropro.app.network.ApiService
+import ir.petropro.app.network.ApiErrors
 import ir.petropro.app.network.ProgramDto
+import ir.petropro.app.network.ProgramSaveRequest
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 class ProgramRepository(private val api: ApiService, private val db: AppDatabase) {
     private val json = Json
+
+    /** ساخت (existingId = null) یا ویرایش کامل برنامه؛ موفقیت = برنامه‌ی کامل سرور. خطا = پیام سرور. */
+    suspend fun save(req: ProgramSaveRequest, existingId: Int?): Result<ProgramDto> {
+        return try {
+            val resp = if (existingId == null) api.createProgram(req) else api.updateProgram(existingId, req)
+            if (!resp.isSuccessful) {
+                return Result.failure(IllegalStateException(ApiErrors.message(resp) ?: "خطا در ذخیره‌سازی برنامه؛ تغییری ذخیره نشد"))
+            }
+            val program = resp.body()?.program
+                ?: return Result.failure(IllegalStateException("خطا در ذخیره‌سازی برنامه؛ تغییری ذخیره نشد"))
+            refresh()
+            Result.success(program)
+        } catch (e: Exception) {
+            Result.failure(IllegalStateException("بدون اینترنت نمی‌توان برنامه را ذخیره کرد"))
+        }
+    }
+
+    /** حذف برنامه؛ null یعنی موفق، وگرنه پیام خطا */
+    suspend fun delete(id: Int): String? {
+        return try {
+            val resp = api.deleteProgram(id)
+            if (!resp.isSuccessful) return ApiErrors.message(resp) ?: "حذف برنامه انجام نشد"
+            refresh()
+            null
+        } catch (e: Exception) {
+            "بدون اینترنت نمی‌توان برنامه را حذف کرد"
+        }
+    }
 
     fun observePrograms() = db.programDao().observeAll()
     fun observeDays(programId: Int) = db.programDao().observeDays(programId)

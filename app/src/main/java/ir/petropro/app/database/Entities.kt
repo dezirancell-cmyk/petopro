@@ -146,6 +146,8 @@ data class MediaEntity(
     val state: String = MediaState.NEEDED,
     val attempts: Int = 0,
     val lastError: String? = null,
+    /** true یعنی رسانه‌ی کتابخانه‌ی حرکات است و Manifest برنامه آن را پاک نمی‌کند */
+    @ColumnInfo(defaultValue = "0") val isLibrary: Boolean = false,
 )
 
 data class DoneMedia(val url: String, val localPath: String?)

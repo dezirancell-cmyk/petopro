@@ -14,14 +14,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.petropro.app.ui.theme.PetroColors
+import kotlinx.coroutines.delay
 
 /** مقدار هر ستون؛ null یعنی «بدون داده» (ستون باریک خاکستری، مثل وب) */
 data class Bar(val label: String, val value: Double?)
@@ -31,9 +34,18 @@ data class Bar(val label: String, val value: Double?)
 fun BarChart(
     bars: List<Bar>, maxValue: Double, valueText: (Double) -> String,
     modifier: Modifier = Modifier, chartHeight: Dp = 130.dp, barColor: Color = PetroColors.Brand,
+    gradient: Boolean = false, scrollToEnd: Boolean = false,
 ) {
+    val scrollState = rememberScrollState()
     val scroll = bars.size > 12
-    val rowModifier = (if (scroll) modifier.horizontalScroll(rememberScrollState()) else modifier).fillMaxWidth()
+    // وب وقتی بیش از ۱۲ هفته هست، تا آخرین هفته‌ی پُر اسکرول می‌کند (scrollIntoView).
+    LaunchedEffect(scroll, bars.size) {
+        if (scroll && scrollToEnd) {
+            delay(100)
+            scrollState.scrollTo(scrollState.maxValue)
+        }
+    }
+    val rowModifier = (if (scroll) modifier.horizontalScroll(scrollState) else modifier).fillMaxWidth()
     Row(rowModifier.height(chartHeight + 44.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for (b in bars) {
             val colModifier = (if (scroll) Modifier.width(30.dp) else Modifier.weight(1f)).fillMaxHeight()
@@ -43,7 +55,11 @@ fun BarChart(
                 val frac = if (v == null || maxValue <= 0) 0f else (v / maxValue).coerceIn(0.0, 1.0).toFloat()
                 Box(
                     Modifier.fillMaxWidth().height(maxOf(2.dp, chartHeight * frac)).clip(RoundedCornerShape(4.dp))
-                        .background(if (v != null) barColor else PetroColors.Border)
+                        .background(
+                            if (v == null) PetroColors.Border
+                            else if (gradient) Brush.verticalGradient(listOf(PetroColors.Brand, PetroColors.Brand2))
+                            else barColor
+                        )
                 )
                 Text(b.label, fontSize = 10.sp, color = PetroColors.TextMute, maxLines = 1)
             }

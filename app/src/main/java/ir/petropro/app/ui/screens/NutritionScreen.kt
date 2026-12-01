@@ -1,0 +1,167 @@
+package ir.petropro.app.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import ir.petropro.app.core.DIET_GOALS
+import ir.petropro.app.core.Formatters
+import ir.petropro.app.network.DietPlanDto
+import ir.petropro.app.network.UserDto
+import ir.petropro.app.ui.AthletesViewModel
+import ir.petropro.app.ui.DietBuilderViewModel
+import ir.petropro.app.ui.ViewModelFactory
+import ir.petropro.app.ui.components.AthletePicker
+import ir.petropro.app.ui.components.EmptyState
+import ir.petropro.app.ui.components.LimeButton
+import ir.petropro.app.ui.components.PetroCard
+import ir.petropro.app.ui.components.Pill
+import ir.petropro.app.ui.components.SecondaryButton
+import ir.petropro.app.ui.theme.PetroColors
+import kotlinx.coroutines.launch
+
+/** «تغذیه ورزشکاران» (مربی/مدیر) — فهرست برنامه‌های غذایی ورزشکارِ انتخاب‌شده + ساخت/ویرایش/حذف */
+@Composable
+fun NutritionScreen(factory: ViewModelFactory, role: String? = null) {
+    val athletesVm: AthletesViewModel = viewModel(factory = factory)
+    val users by athletesVm.users.collectAsStateWithLifecycle()
+    val dietVm: DietBuilderViewModel = viewModel(factory = factory)
+    val myId = factory.appContainer.sessionStore.ownerUserId
+    val scope = rememberCoroutineScope()
+
+    var selectedAthlete by remember { mutableStateOf<UserDto?>(null) }
+    var plans by remember { mutableStateOf<List<DietPlanDto>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var builderPlan by remember { mutableStateOf<DietPlanDto?>(null) }
+    var showNewBuilder by remember { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<DietPlanDto?>(null) }
+    var showFoodBank by remember { mutableStateOf(false) }
+
+    fun loadPlans() {
+        val id = selectedAthlete?.id ?: return
+        loading = true
+        scope.launch {
+            factory.appContainer.dietRepository.listPlans(id)
+                .onSuccess { plans = it }
+                .onFailure { error = it.message }
+            loading = false
+        }
+    }
+
+    LaunchedEffect(users) {
+        if (selectedAthlete == null && users.isNotEmpty()) {
+            selectedAthlete = users.firstOrNull { it.id == myId } ?: users.firstOrNull()
+        }
+    }
+    LaunchedEffect(selectedAthlete) { loadPlans() }
+
+    if (showNewBuilder || builderPlan != null) {
+        DietBuilderScreen(
+            factory = factory,
+            athleteId = selectedAthlete?.id ?: myId,
+            athleteName = selectedAthlete?.fullName ?: selectedAthlete?.username,
+            existing = builderPlan,
+            selfMode = false,
+            role = role,
+            onDone = { showNewBuilder = false; builderPlan = null; loadPlans() },
+            onCancel = { showNewBuilder = false; builderPlan = null },
+        )
+        return
+    }
+
+    Column(Modifier.fillMaxSize().padding(16.dp, 12.dp, 16.dp, 0.dp)) {
+        AthletePicker(
+            users = users, selectedId = selectedAthlete?.id, myId = myId,
+            onSelect = { selectedAthlete = it },
+        )
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LimeButton(
+                "+ برنامه‌ی غذایی جدید", enabled = selectedAthlete != null,
+                onClick = { showNewBuilder = true }, modifier = Modifier.weight(1f),
+            )
+            SecondaryButton("بانک غذایی", icon = "apple", onClick = { showFoodBank = true })
+            SecondaryButton("تازه‌سازی", onClick = { loadPlans() })
+        }
+        error?.let { Text(it, color = PetroColors.Red, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
+        if (loading) {
+            Text("در حال دریافت برنامه‌های غذایی…", color = PetroColors.TextDim, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
+        }
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(0.dp, 12.dp, 0.dp, 110.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (!loading && plans.isEmpty()) {
+                item { EmptyState("برای این ورزشکار برنامه‌ی غذایی ثبت نشده است.") }
+            }
+            items(plans, key = { it.id }) { plan ->
+                PetroCard {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text(plan.title, color = PetroColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            plan.goal?.let { g ->
+                                Text("هدف: ${DIET_GOALS.firstOrNull { it.first == g }?.second ?: g}", color = PetroColors.Text, fontSize = 13.sp)
+                            }
+                            Text(
+                                "کالری ${Formatters.faNum(plan.totals.calories)} • پروتئین ${Formatters.faNum(plan.totals.protein, 1)} • " +
+                                    "کربو ${Formatters.faNum(plan.totals.carbs, 1)} • چربی ${Formatters.faNum(plan.totals.fat, 1)}",
+                                color = PetroColors.TextDim, fontSize = 12.sp,
+                            )
+                            Text("${plan.meals.size} وعده", color = PetroColors.TextDim, fontSize = 13.sp)
+                        }
+                        if (plan.active) Pill("فعال", PetroColors.Green)
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SecondaryButton("ویرایش", modifier = Modifier.weight(1f), onClick = { builderPlan = plan })
+                        TextButton(onClick = { deleteTarget = plan }) { Text("حذف", color = PetroColors.Red) }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showFoodBank) {
+        FoodBankDialog(dietVm = dietVm, onDismiss = { showFoodBank = false })
+    }
+
+    deleteTarget?.let { plan ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            containerColor = PetroColors.Panel,
+            title = { Text("حذف برنامه‌ی غذایی", color = PetroColors.Text) },
+            text = { Text("برنامه‌ی «${plan.title}» حذف شود؟", color = PetroColors.TextDim) },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        dietVm.delete(plan.id)?.let { error = it } ?: loadPlans()
+                    }
+                    deleteTarget = null
+                }) { Text("حذف", color = PetroColors.Red) }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("انصراف", color = PetroColors.TextDim) } },
+        )
+    }
+}

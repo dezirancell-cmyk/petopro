@@ -11,8 +11,16 @@ object CacheKeys {
     const val PROGRESS = "progress"
     const val WEEKS = "weeks"
     const val MUSCLES_7 = "muscles7"
+    const val MUSCLES_28 = "muscles28"
+    const val MUSCLES_90 = "muscles90"
+    const val ANALYTICS = "analytics"
     const val DIET_PLANS = "diet_plans"
     const val ME = "me"
+    const val DASHBOARD = "dashboard"
+    const val BODY_LATEST = "body_latest"
+    const val BODY_HISTORY = "body_history"
+    const val REQUESTS = "requests"
+    const val FOODS = "foods"
     const val RECOMMENDATIONS = "recommendations"
     const val AI_HISTORY = "ai_history"
 
@@ -22,15 +30,26 @@ object CacheKeys {
         PROGRESS to "api/progress",
         WEEKS to "api/weeks",
         MUSCLES_7 to "api/progress/muscles?days=7",
+        MUSCLES_28 to "api/progress/muscles?days=28",
+        MUSCLES_90 to "api/progress/muscles?days=90",
+        ANALYTICS to "api/progress/analytics",
         DIET_PLANS to "api/diet-plans",
         ME to "api/me",
+        DASHBOARD to "api/dashboard",
+        BODY_LATEST to "api/body-analysis/latest",
+        BODY_HISTORY to "api/body-analysis/history",
+        REQUESTS to "api/program-requests",
+        FOODS to "api/foods",
         RECOMMENDATIONS to "api/recommendations/pending",
         AI_HISTORY to "api/ai-coach/history",
     )
 
     /** هر نقش فقط کش‌هایی را می‌گیرد که سرور برایش مجاز می‌داند (بدون درخواست‌های بی‌فایده‌ی ۴۰۳) */
     fun forRole(role: String?): Map<String, String> {
-        val keys = mutableListOf(PROGRESS, WEEKS, MUSCLES_7, DIET_PLANS, ME)
+        val keys = mutableListOf(
+            PROGRESS, WEEKS, MUSCLES_7, MUSCLES_28, MUSCLES_90, ANALYTICS,
+            DIET_PLANS, ME, DASHBOARD, BODY_LATEST, BODY_HISTORY, REQUESTS, FOODS,
+        )
         if (role == "athlete" || role == "pro_athlete") keys += AI_HISTORY
         if (role == "pro_athlete" || role == "coach" || role == "admin") keys += RECOMMENDATIONS
         return keys.associateWith { PATHS.getValue(it) }

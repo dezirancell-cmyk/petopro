@@ -52,6 +52,50 @@ object Formatters {
         return fa(s)
     }
 
+    /**
+     * مثل toLocaleString('fa-IR') وب: گروه‌بندی هزارگان با ٬ و اعشار با ٫ + ارقام فارسی
+     * (مثلاً 1892 → «۱٬۸۹۲»؛ در نمودار هفتگی، جدول عضلات و کاشی‌های هفته استفاده می‌شود)
+     */
+    fun faGrouped(value: Double): String {
+        val s = if (value % 1.0 == 0.0) String.format(Locale.US, "%,d", value.toLong())
+        else String.format(Locale.US, "%,.1f", value).trimEnd('0').trimEnd('.')
+        val sb = StringBuilder(s.length)
+        for (ch in s) {
+            sb.append(
+                when (ch) {
+                    in '0'..'9' -> '\u06F0' + (ch - '0')
+                    ',' -> '٬'
+                    '.' -> '٫'
+                    else -> ch
+                }
+            )
+        }
+        return sb.toString()
+    }
+
+    fun faGrouped(value: Int): String = faGrouped(value.toDouble())
+
+    /** تاریخ شمسی عددی بدون صفرِ اضافه، مثل toLocaleDateString('fa-IR') وب: «۱۴۰۵/۵/۲۶» (تاریخ رکوردها) */
+    fun isoToJalaliNumeric(iso: String): String {
+        val (y, m, d) = parseIsoDate(iso) ?: return fa(iso)
+        val (jy, jm, jd) = Jalali.fromGregorian(y, m, d)
+        return fa("$jy/$jm/$jd")
+    }
+
+    /** ماه/روز شمسی با صفر، مثل toLocaleDateString('fa-IR', {day:'2-digit', month:'2-digit'}) وب: «۰۵/۲۶» (کاشی هفته) */
+    fun isoToJalaliShort(iso: String): String {
+        val (y, m, d) = parseIsoDate(iso) ?: return fa(iso)
+        val (_, jm, jd) = Jalali.fromGregorian(y, m, d)
+        return fa(String.format(Locale.US, "%02d/%02d", jm, jd))
+    }
+
+    private fun parseIsoDate(iso: String): Triple<Int, Int, Int>? {
+        val s = iso.replace('T', ' ').trim()
+        val m = Regex("^(\\d{4})-(\\d{2})-(\\d{2})").find(s) ?: return null
+        val (ys, ms, ds) = m.destructured
+        return Triple(ys.toInt(), ms.toInt(), ds.toInt())
+    }
+
     /** تاریخ+ساعتِ شمسی به وقت تهران با ارقام فارسی (برای زمان‌های ذخیره‌شده به‌صورت میلی‌ثانیه) */
     fun jalaliDateTime(millis: Long): String {
         val z = java.time.Instant.ofEpochMilli(millis).atZone(TimeUtils.TEHRAN)

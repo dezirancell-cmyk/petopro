@@ -33,11 +33,15 @@ class MediaCacheManager(
 ) {
     private val mutex = Mutex()
     private val dir: File get() = File(context.filesDir, "media").also { it.mkdirs() }
+    /** فایل‌های نیمه‌کاره در cacheDir می‌مانند تا پوشه‌ی media فقط فایلِ رمز شده داشته باشد. */
+    private val partDir: File get() = File(context.cacheDir, "media-part").also { it.mkdirs() }
 
     fun observeDone() = db.mediaDao().observeDone()
     fun observeDoneCount() = db.mediaDao().observeDoneCount()
     fun observeTotalCount() = db.mediaDao().observeTotalCount()
     fun observeDoneBytes() = db.mediaDao().observeDoneBytes()
+    fun observeLibraryDoneCount() = db.mediaDao().observeLibraryDoneCount()
+    fun observeLibraryTotalCount() = db.mediaDao().observeLibraryTotalCount()
 
     fun freeBytes(): Long = context.filesDir.usableSpace
 
@@ -65,27 +69,74 @@ class MediaCacheManager(
                 // دارایی‌های ثابت (kind=asset) با Manifest جدا مدیریت می‌شوند و اینجا پاک نمی‌شوند
                 if (m.kind == ASSET_KIND) continue
                 if (m.url !in remoteUrls) {
-                    m.localPath?.let { File(it).delete() }
-                    File(dir, fileNameFor(m.url) + ".part").delete()
-                    db.mediaDao().delete(m.url)
+                    if (m.isLibrary) {
+                        // رسانه‌ی کتابخانه با Manifest برنامه مدیریت نمی‌شود؛ فقط خرابی/رمز قدیمی را تعمیر می‌کنیم
+                        if (m.state == MediaState.DONE && !isReadable(m)) {
+                            deleteLocalFiles(m.url)
+                            db.mediaDao().upsert(m.copy(state = MediaState.NEEDED, localPath = null, attempts = 0, lastError = null))
+                        }
+                    } else {
+                        deleteLocalFiles(m.url)
+                        db.mediaDao().delete(m.url)
+                    }
+                    continue
+                }
+                // در Manifest هست ولی فایلِ ساده‌ی نسخه‌های قدیمی یا غیرقابل‌خواندن است → دوباره دانلود و رمز می‌شود
+                if (m.state == MediaState.DONE && !isReadable(m)) {
+                    deleteLocalFiles(m.url)
+                    db.mediaDao().upsert(m.copy(state = MediaState.NEEDED, localPath = null, attempts = 0, lastError = null))
                 }
             }
             for (r in remote) {
                 val existing = db.mediaDao().get(r.url)
-                val fileOk = existing?.localPath?.let { File(it).isFile } == true
-                val unchanged = existing != null && existing.state == MediaState.DONE && fileOk &&
+                val unchanged = existing != null && existing.state == MediaState.DONE && isReadable(existing) &&
                     (r.sha256 == null || r.sha256 == existing.expectedSha256)
                 if (unchanged) continue
-                existing?.localPath?.let { File(it).delete() }
+                deleteLocalFiles(r.url)
                 db.mediaDao().upsert(
                     MediaEntity(
                         url = r.url, kind = r.kind, isLocal = r.local, expectedSha256 = r.sha256, expectedSize = r.size,
-                        state = MediaState.NEEDED, attempts = 0,
+                        state = MediaState.NEEDED, attempts = 0, isLibrary = existing?.isLibrary == true,
                     )
                 )
             }
         }
         true
+    }
+
+    /** فایل DONE باید رمز شده (.enc) و با کلیدِ فعلی قابل رمزگشایی باشد. */
+    private fun isReadable(m: MediaEntity): Boolean {
+        val path = m.localPath ?: return false
+        if (!path.endsWith(".enc")) return false
+        return MediaCrypto.canDecrypt(context, File(path))
+    }
+
+    /** ثبت رسانه‌های کتابخانه برای دانلودِ پس‌زمینه (بدون حذف/تغییر ردیف‌های برنامه). */
+    suspend fun registerLibraryMedia(urls: List<String>) = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            for (url in urls) {
+                val existing = db.mediaDao().get(url)
+                if (existing == null) {
+                    db.mediaDao().upsert(
+                        MediaEntity(
+                            url = url, kind = kindOf(url), isLocal = url.startsWith("/"),
+                            expectedSha256 = null, expectedSize = null, isLibrary = true,
+                        )
+                    )
+                } else if (!existing.isLibrary) {
+                    db.mediaDao().upsert(existing.copy(isLibrary = true))
+                }
+            }
+        }
+    }
+
+    private fun kindOf(url: String): String {
+        val ext = url.substringBefore('?').substringAfterLast('.', "").lowercase()
+        return when (ext) {
+            "mp4", "webm", "mov" -> "video"
+            "gif" -> "gif"
+            else -> "image"
+        }
     }
 
     /** ثبتِ یک دارایی ثابت (مثل لوگو) برای دانلود؛ اگر قبلاً سالم دانلود شده، چیزی تغییر نمی‌کند */
@@ -95,11 +146,11 @@ class MediaCacheManager(
 
     private suspend fun upsertAsset(url: String, sha256: String?, size: Long?) {
         val existing = db.mediaDao().get(url)
-        val fileOk = existing?.localPath?.let { File(it).isFile } == true
-        val unchanged = existing != null && existing.state == MediaState.DONE && fileOk &&
+        // فایلِ ساده‌ی نسخه‌های قدیمی هم باید دوباره دانلود و رمز شود (AssetImage فقط .enc را باز می‌کند)
+        val unchanged = existing != null && existing.state == MediaState.DONE && isReadable(existing) &&
             (sha256 == null || sha256 == existing.expectedSha256)
         if (unchanged) return
-        existing?.localPath?.let { File(it).delete() }
+        deleteLocalFiles(url)
         db.mediaDao().upsert(
             MediaEntity(url = url, kind = ASSET_KIND, isLocal = url.startsWith("/"), expectedSha256 = sha256, expectedSize = size)
         )
@@ -117,8 +168,7 @@ class MediaCacheManager(
             val remoteUrls = remote.map { it.url }.toSet()
             for (m in db.mediaDao().all()) {
                 if (m.kind == ASSET_KIND && m.url !in remoteUrls && !isBrandLogo(m.url)) {
-                    m.localPath?.let { File(it).delete() }
-                    File(dir, fileNameFor(m.url) + ".part").delete()
+                    deleteLocalFiles(m.url)
                     db.mediaDao().delete(m.url)
                 }
             }
@@ -146,8 +196,8 @@ class MediaCacheManager(
     }
 
     private suspend fun downloadOne(m: MediaEntity): DownloadResult {
-        val target = File(dir, fileNameFor(m.url))
-        val part = File(dir, target.name + ".part")
+        val target = File(dir, targetNameFor(m.url))
+        val part = partFileFor(m.url)
         val offset = if (part.isFile) part.length() else 0L
         val builder = Request.Builder().url(absoluteUrl(m.url))
         if (offset > 0) builder.header("Range", "bytes=$offset-")
@@ -186,11 +236,14 @@ class MediaCacheManager(
             db.mediaDao().upsert(m.copy(state = MediaState.FAILED, attempts = m.attempts + 1, lastError = "فایل خالی"))
             return DownloadResult.DONE
         }
+        // فایلِ کامل و تأییدشده فقط به‌صورتِ رمز شده ذخیره می‌شود؛ فایلِ ساده هیچ‌وقت نمی‌ماند.
         target.delete()
-        if (!part.renameTo(target)) {
-            db.mediaDao().upsert(m.copy(state = MediaState.FAILED, attempts = m.attempts + 1, lastError = "ذخیره‌ی فایل ناموفق"))
+        if (!MediaCrypto.encryptFile(context, part, target)) {
+            part.delete()
+            db.mediaDao().upsert(m.copy(state = MediaState.FAILED, attempts = m.attempts + 1, lastError = "رمزگذاری فایل ناموفق"))
             return DownloadResult.DONE
         }
+        part.delete()
         db.mediaDao().upsert(
             m.copy(state = MediaState.DONE, localPath = target.absolutePath, sizeBytes = target.length(), attempts = 0, lastError = null)
         )
@@ -210,6 +263,18 @@ class MediaCacheManager(
 
     private fun deleteFilesInternal() {
         dir.listFiles()?.forEach { it.delete() }
+        partDir.listFiles()?.forEach { it.delete() }
+    }
+
+    /** فایلِ نهاییِ رمز شده (.enc)؛ فایلِ ساده‌ی نسخه‌های قدیمی هم همین نامِ بدون پسوند را داشت. */
+    private fun targetNameFor(url: String): String = fileNameFor(url) + ".enc"
+
+    private fun partFileFor(url: String): File = File(partDir, fileNameFor(url) + ".part")
+
+    private fun deleteLocalFiles(url: String) {
+        File(dir, targetNameFor(url)).delete()
+        File(dir, fileNameFor(url)).delete()
+        partFileFor(url).delete()
     }
 
     private fun fileNameFor(url: String): String {

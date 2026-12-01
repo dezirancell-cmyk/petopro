@@ -18,6 +18,22 @@ class MigrationTest {
         InstrumentationRegistry.getInstrumentation(), AppDatabase::class.java, emptyList(), FrameworkSQLiteOpenHelperFactory()
     )
 
+    @Test fun migrate3To4AddsIsLibraryColumnKeepingMedia() {
+        helper.createDatabase("migration-test-34", 3).apply {
+            execSQL(
+                "INSERT INTO media (url, kind, isLocal, expectedSha256, expectedSize, sizeBytes, localPath, state, attempts, lastError) " +
+                    "VALUES ('/static/x.gif', 'gif', 1, 'abc', 100, 100, '/data/x.gif.enc', 'DONE', 0, NULL)"
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("migration-test-34", 4, true, *Migrations.ALL)
+        db.query("SELECT isLibrary, url FROM media").use { c ->
+            c.moveToFirst()
+            org.junit.Assert.assertEquals(0, c.getInt(0)) // ردیف‌های قدیمی کتابخانه نیستند
+            org.junit.Assert.assertEquals("/static/x.gif", c.getString(1))
+        }
+    }
+
     @Test fun migrate1To2KeepsOutboxAndCreatesNotifications() {
         helper.createDatabase("migration-test", 1).apply {
             execSQL(

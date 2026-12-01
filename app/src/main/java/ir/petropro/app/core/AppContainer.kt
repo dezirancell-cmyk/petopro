@@ -2,11 +2,19 @@ package ir.petropro.app.core
 
 import android.content.Context
 import ir.petropro.app.data.AuthRepository
+import ir.petropro.app.data.AthletesRepository
+import ir.petropro.app.data.BodyAnalysisRepository
 import ir.petropro.app.data.CheckinRepository
+import ir.petropro.app.data.DietRepository
+import ir.petropro.app.data.ExportRepository
+import ir.petropro.app.data.LibraryRepository
 import ir.petropro.app.data.InjuryRepository
 import ir.petropro.app.data.NotificationRepository
 import ir.petropro.app.data.AiCoachRepository
 import ir.petropro.app.data.BrandingRepository
+import ir.petropro.app.data.RequestRepository
+import ir.petropro.app.data.SuggestRepository
+import ir.petropro.app.data.WaterRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,6 +43,7 @@ class AppContainer(context: Context) {
     val networkMonitor = NetworkMonitor(appContext)
 
     val mediaCache = MediaCacheManager(appContext, database, network.api, sessionStore, network.mediaClient)
+    val libraryRepository = LibraryRepository(appContext, network.api, network.json, sessionStore, mediaCache)
     val programRepository = ProgramRepository(network.api, database)
     val workoutRepository = WorkoutRepository(network.api, database, network.json)
     val checkinRepository = CheckinRepository(database, network.json)
@@ -46,7 +55,14 @@ class AppContainer(context: Context) {
     val branding = BrandingRepository(network.api, sessionStore, mediaCache)
     val recommendations = RecommendationRepository(database, network.json)
     val aiCoach = AiCoachRepository(network.api)
+    val bodyAnalysis = BodyAnalysisRepository(network.api, readCache)
+    val requests = RequestRepository(network.api, readCache)
+    val dietRepository = DietRepository(network.api, readCache)
+    val athletesRepository = AthletesRepository(network.api)
+    val suggestRepository = SuggestRepository(network.api)
+    val waterRepository = WaterRepository(appContext)
+    val exportRepository = ExportRepository(network.api)
     val pushManager = PushManager(appContext, sessionStore, network.api)
     val reminders = ReminderScheduler(appContext, sessionStore)
-    val syncManager = SyncManager(sessionStore, outboxProcessor, programRepository, workoutRepository, mediaCache, scheduler, notificationRepository, readCache)
+    val syncManager = SyncManager(sessionStore, outboxProcessor, programRepository, workoutRepository, mediaCache, scheduler, notificationRepository, readCache, libraryRepository)
 }

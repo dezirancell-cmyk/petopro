@@ -45,15 +45,20 @@ import ir.petropro.app.ui.components.AssetImage
 import ir.petropro.app.ui.components.Banner
 import ir.petropro.app.ui.components.TablerIcon
 import ir.petropro.app.ui.screens.AiCoachScreen
+import ir.petropro.app.ui.screens.BodyAnalysisScreen
 import ir.petropro.app.ui.screens.CheckinScreen
 import ir.petropro.app.ui.screens.DashboardScreen
 import ir.petropro.app.ui.screens.InjuryDetailScreen
+import ir.petropro.app.ui.screens.LibraryScreen
 import ir.petropro.app.ui.screens.LogoutDialog
 import ir.petropro.app.ui.screens.InjuryListScreen
 import ir.petropro.app.ui.screens.MyProgramScreen
 import ir.petropro.app.ui.screens.NotificationsScreen
+import ir.petropro.app.ui.screens.NutritionScreen
 import ir.petropro.app.ui.screens.ProgressScreen
+import ir.petropro.app.ui.screens.ProgramsScreen
 import ir.petropro.app.ui.screens.RecommendationsScreen
+import ir.petropro.app.ui.screens.RequestScreen
 import ir.petropro.app.ui.screens.SettingsScreen
 import ir.petropro.app.ui.screens.WorkoutScreen
 import ir.petropro.app.ui.theme.PetroColors
@@ -126,15 +131,21 @@ fun AppRoot(container: AppContainer, routeFlow: StateFlow<String?>, onRouteConsu
             when (screen) {
                 is Screen.Tab -> when (screen.key) {
                     "dashboard" -> DashboardScreen(container, factory, role, navigator, online, syncing, pending, unread)
-                    "myprogram" -> MyProgramScreen(factory, navigator)
+                    "myprogram" -> MyProgramScreen(factory, navigator, role)
                     "readiness" -> CheckinScreen(factory)
-                    "progress" -> ProgressScreen(factory)
+                    "progress" -> ProgressScreen(factory, role)
                     "recommendations" -> RecommendationsScreen(factory)
                     "ai_coach" -> AiCoachScreen(container, factory)
                     "injuries" -> InjuryListScreen(container, role) { navigator.push(Screen.InjuryDetail(it)) }
+                    "library" -> LibraryScreen(factory)
+                    "requests" -> RequestScreen(factory, role)
+                    "athlete_analysis" -> BodyAnalysisScreen(factory, navigator, role, showAthletePicker = true)
+                    "programs" -> ProgramsScreen(factory, role)
+                    "nutrition" -> NutritionScreen(factory, role)
+                    "athletes_progress" -> ProgressScreen(factory, role, showAthletePicker = true)
                     else -> DashboardScreen(container, factory, role, navigator, online, syncing, pending, unread)
                 }
-                is Screen.Workout -> WorkoutScreen(container, screen.dayId)
+                is Screen.Workout -> WorkoutScreen(container, screen.dayId, navigator)
                 is Screen.InjuryList -> InjuryListScreen(container, role) { navigator.push(Screen.InjuryDetail(it)) }
                 is Screen.InjuryDetail -> InjuryDetailScreen(container, screen.reportId)
                 is Screen.AiCoach -> AiCoachScreen(container, factory)
@@ -190,6 +201,7 @@ private fun TopBar(
                     logoUrl,
                     Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Color.White),
                     fallback = { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { TablerIcon("barbell", tint = PetroColors.OnLime, fallback = "P") } },
+                    cornerRadiusDp = 10.dp,
                 )
                 Text(brandName, color = PetroColors.Text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
             }

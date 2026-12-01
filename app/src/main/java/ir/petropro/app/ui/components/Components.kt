@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -61,24 +61,42 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     ) { Text(text, color = if (enabled) Color.White else PetroColors.TextMute, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp) }
 }
 
-/** دکمه‌ی لیمویی وب («+ برنامه جدید»، «ثبت پیشرفت هفته») */
+/** دکمه‌ی لیمویی وب («+ برنامه جدید»، «ثبت پیشرفت هفته»، «پیشنهاد بعدی» در پیشنهاد) */
 @Composable
-fun LimeButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun LimeButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: String? = null) {
     Box(
         modifier.clip(smShape).background(if (enabled) PetroColors.Lime else PetroColors.Panel2)
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = if (enabled) PetroColors.OnLime else PetroColors.TextMute, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+    ) {
+        if (icon != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TablerIcon(icon, tint = if (enabled) PetroColors.OnLime else PetroColors.TextMute, size = 18.dp)
+                Text(text, color = if (enabled) PetroColors.OnLime else PetroColors.TextMute, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+        } else {
+            Text(text, color = if (enabled) PetroColors.OnLime else PetroColors.TextMute, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        }
+    }
 }
 
-/** معادل .btn در وب */
+/** معادل .btn در وب — با آیکون اختیاری (مثل دکمه‌ی ثبت‌نام صفحه‌ی ورود وب) */
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: String? = null) {
     OutlinedButton(
         onClick = onClick, enabled = enabled, modifier = modifier, shape = smShape,
         border = BorderStroke(1.dp, PetroColors.Border),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = PetroColors.Panel2, contentColor = PetroColors.Text),
-    ) { Text(text, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp) }
+    ) {
+        if (icon != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TablerIcon(icon, tint = PetroColors.Text, size = 18.dp)
+                Text(text, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+            }
+        } else {
+            Text(text, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+        }
+    }
 }
 
 /** معادل .pill در وب */

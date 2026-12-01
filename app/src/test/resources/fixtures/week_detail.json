@@ -1,0 +1,1 @@
+{"ok":true,"week":{"body_weight_kg":70.5,"created_at":"2026-11-20T10:00:00","gender":"male","id":3,"max_sets":12,"muscles":[{"key":"chest","label_fa":"سینه","sets":12,"tonnage":2400.0},{"key":"quadriceps","label_fa":"جلوران","sets":9,"tonnage":1800.0},{"key":"biceps","label_fa":"جلوبازو","sets":0,"tonnage":0.0}],"pct":80,"total_sets":42,"week_number":3}}

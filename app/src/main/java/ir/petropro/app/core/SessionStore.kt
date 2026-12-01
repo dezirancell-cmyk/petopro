@@ -76,6 +76,21 @@ class SessionStore(private val context: Context) {
         get() = plain.getLong(KEY_LAST_SYNC, 0L)
         set(value) = plain.edit().putLong(KEY_LAST_SYNC, value).apply()
 
+    /**
+     * علاقمندی‌های کتابخانه (در همان prefs رمز شده، پس آفلاین هم درست نشان داده می‌شوند):
+     * libraryFavoriteIds = وضعیتِ دلخواهِ کاربر (مرجع نمایش)،
+     * libraryServerFavoriteIds = آخرین وضعیتِ تأییدشده‌ی سرور.
+     * اختلافِ این دو = تغییرهایِ در انتظار ارسال (چون API وب فقط toggle دارد،
+     * با همین اختلاف می‌فهمیم برای هر حرکت یک بار POST لازم است یا نه).
+     */
+    var libraryFavoriteIds: Set<String>
+        get() = secure.getStringSet(KEY_LIB_FAVS, emptySet()) ?: emptySet()
+        set(value) = secure.edit().putStringSet(KEY_LIB_FAVS, value).apply()
+
+    var libraryServerFavoriteIds: Set<String>
+        get() = secure.getStringSet(KEY_LIB_FAVS_SERVER, emptySet()) ?: emptySet()
+        set(value) = secure.edit().putStringSet(KEY_LIB_FAVS_SERVER, value).apply()
+
     /** کاربر می‌تواند Push را خاموش کند (به سرور هم اعلام می‌شود تا برای این دستگاه نفرستد) */
     var pushEnabled: Boolean
         get() = plain.getBoolean(KEY_PUSH, true)
@@ -147,5 +162,7 @@ class SessionStore(private val context: Context) {
         const val KEY_FULLNAME = "full_name"
         const val KEY_ROLE = "role"
         const val KEY_LAST_SYNC = "last_sync"
+        const val KEY_LIB_FAVS = "library_favorite_ids"
+        const val KEY_LIB_FAVS_SERVER = "library_favorite_ids_server"
     }
 }

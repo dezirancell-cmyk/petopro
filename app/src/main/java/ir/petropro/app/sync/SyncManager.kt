@@ -2,6 +2,7 @@ package ir.petropro.app.sync
 
 import ir.petropro.app.core.SessionStore
 import ir.petropro.app.core.TimeUtils
+import ir.petropro.app.data.LibraryRepository
 import ir.petropro.app.data.NotificationRepository
 import ir.petropro.app.data.ProgramRepository
 import ir.petropro.app.data.ReadCacheRepository
@@ -26,6 +27,7 @@ class SyncManager(
     private val scheduler: SyncScheduler,
     private val notifications: NotificationRepository,
     private val readCache: ReadCacheRepository,
+    private val library: LibraryRepository,
 ) {
     private val mutex = Mutex()
     private val _running = MutableStateFlow(false)
@@ -53,6 +55,11 @@ class SyncManager(
             media.refreshStaticManifest() // تصاویر ثابتِ فرم‌ها و نقشه‌ی عضلات (سرور ۵۱۲)
             notifications.refresh() // ناموفق بودنِ اعلان‌ها همگام‌سازی را شکست نمی‌دهد
             readCache.refreshAll(store.role)  // پیشرفت و برنامه‌ی غذایی برای نمایش آفلاین
+            try {
+                library.syncLibrary() // کتابخانه‌ی حرکات (رمز شده، آفلاین)؛ شکست آن همگام‌سازی را شکست نمی‌دهد
+            } catch (e: Exception) {
+                // کتابخانه در همگام‌سازی بعدی دوباره تلاش می‌شود؛ فایلِ خوبِ قبلی دست‌نخورده می‌ماند
+            }
             store.lastSyncMillis = System.currentTimeMillis()
             scheduler.enqueueMediaDownload()
             SyncOutcome.OK

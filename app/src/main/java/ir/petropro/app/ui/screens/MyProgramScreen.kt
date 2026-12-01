@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -13,6 +14,7 @@ import ir.petropro.app.core.Formatters
 import ir.petropro.app.ui.components.petroFieldColors
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,7 +22,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
@@ -45,22 +49,32 @@ import ir.petropro.app.ui.Navigator
 import ir.petropro.app.ui.ProgramViewModel
 import ir.petropro.app.ui.Screen
 import ir.petropro.app.ui.ViewModelFactory
+import ir.petropro.app.ui.WaterViewModel
 import ir.petropro.app.ui.components.EmptyState
 import ir.petropro.app.ui.components.PetroCard
 import ir.petropro.app.ui.components.LimeButton
 import ir.petropro.app.ui.components.TablerIcon
 import ir.petropro.app.ui.theme.PetroColors
 
-/** «برنامه من» با زیرتب‌ها مثل وب (MYPROGRAM_SUBTABS): تمرین ← فعلاً کامل؛ تغذیه ← خواندنی؛ بقیه در مرحله‌های بعد */
+/** «برنامه من» با زیرتب‌ها مثل وب (MYPROGRAM_SUBTABS): تمرین، تغذیه، آنالیز بدن */
 @Composable
-fun MyProgramScreen(factory: ViewModelFactory, navigator: Navigator) {
+fun MyProgramScreen(factory: ViewModelFactory, navigator: Navigator, role: String? = null) {
     var sub by rememberSaveable { mutableStateOf("training") }
+    // زیرتبِ درخواستی از بیرون (مثلاً کاشی «آنالیز بدن» داشبورد)
+    LaunchedEffect(navigator.pendingMyProgramSub) {
+        navigator.consumeMyProgramSub()?.let { sub = it }
+    }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 0.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SubTabTile("برنامه تمرینی", "barbell", sub == "training", Modifier.weight(1f)) { sub = "training" }
             SubTabTile("برنامه تغذیه", "apple", sub == "diet", Modifier.weight(1f)) { sub = "diet" }
+            SubTabTile("آنالیز بدن", "scan", sub == "bodyanalysis", Modifier.weight(1f)) { sub = "bodyanalysis" }
         }
-        if (sub == "diet") DietScreen(factory) else TrainingContent(factory, navigator)
+        when (sub) {
+            "diet" -> DietScreen(factory, role)
+            "bodyanalysis" -> BodyAnalysisScreen(factory, navigator, role)
+            else -> TrainingContent(factory, navigator)
+        }
     }
 }
 
@@ -88,43 +102,51 @@ private fun TrainingContent(factory: ViewModelFactory, navigator: Navigator) {
     var showWeek by remember { mutableStateOf(false) }
     var weightText by remember { mutableStateOf("") }
     var weightError by remember { mutableStateOf<String?>(null) }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 110.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (program == null) {
-            item { EmptyState("هنوز برنامه‌ای برای شما ثبت نشده است. پس از اتصال به اینترنت، همگام‌سازی کنید.") }
-        } else {
-            item {
-                PetroCard {
-                    Text(program.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = PetroColors.Brand)
-                    if (!program.notes.isNullOrBlank()) Text(program.notes, color = PetroColors.TextDim, fontSize = 13.sp)
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 110.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (program == null) {
+                item { EmptyState("هنوز برنامه‌ای برای شما ثبت نشده است. پس از اتصال به اینترنت، همگام‌سازی کنید.") }
+            } else {
+                item {
+                    PetroCard {
+                        Text(program.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = PetroColors.Brand)
+                        if (!program.notes.isNullOrBlank()) Text(program.notes, color = PetroColors.TextDim, fontSize = 13.sp)
+                    }
                 }
-            }
-            items(ui.days, key = { it.day.id }) { row ->
-                PetroCard(onClick = { navigator.push(Screen.Workout(row.day.id)) }) {
-                    Text(row.day.dayName, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = PetroColors.Text)
-                    Text("${row.itemCount} حرکت", color = PetroColors.TextDim, fontSize = 13.sp)
+                items(ui.days, key = { it.day.id }) { row ->
+                    PetroCard(onClick = { navigator.push(Screen.Workout(row.day.id)) }) {
+                        Text(row.day.dayName, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = PetroColors.Text)
+                        Text("${row.itemCount} حرکت", color = PetroColors.TextDim, fontSize = 13.sp)
+                    }
                 }
-            }
-            item {
-                PetroCard {
-                    Text("پایان هفته", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = PetroColors.Text)
-                    Text(
-                        "وقتی چرخه‌ی تمرین این هفته تمام شد، وزن بدن را ثبت کنید تا پیشرفت هفته ذخیره و برنامه برای هفته‌ی بعد بازنشانی شود (مثل وب). بدون اینترنت هم ثبت می‌شود و پس از اتصال ارسال می‌شود.",
-                        color = PetroColors.TextDim, fontSize = 13.sp,
-                    )
-                    LimeButton("ثبت پیشرفت هفته", modifier = Modifier.fillMaxWidth(), onClick = {
-                        scope.launch {
-                            weightText = vm.suggestedWeight()?.let { Formatters.weight(it) }.orEmpty()
-                            weightError = null
-                            showWeek = true
-                        }
-                    })
+                item {
+                    LimeButton("درخواست برنامه جدید", modifier = Modifier.fillMaxWidth(), onClick = { navigator.selectTab("requests") })
+                }
+                item {
+                    PetroCard {
+                        Text("پایان هفته", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = PetroColors.Text)
+                        Text(
+                            "وقتی چرخه‌ی تمرین این هفته تمام شد، وزن بدن را ثبت کنید تا پیشرفت هفته ذخیره و برنامه برای هفته‌ی بعد بازنشانی شود (مثل وب). بدون اینترنت هم ثبت می‌شود و پس از اتصال ارسال می‌شود.",
+                            color = PetroColors.TextDim, fontSize = 13.sp,
+                        )
+                        LimeButton("ثبت پیشرفت هفته", modifier = Modifier.fillMaxWidth(), onClick = {
+                            scope.launch {
+                                weightText = vm.suggestedWeight()?.let { Formatters.weight(it) }.orEmpty()
+                                weightError = null
+                                showWeek = true
+                            }
+                        })
+                    }
                 }
             }
         }
+        // دکمه‌ی آب‌خوری وب — فقط سمت گوشی، بدون سرور (مثل localStorage وب)؛
+        // پایین-چپ فیزیکی (در RTL یعنی BottomEnd)، ۹۶dp از پایین تا روی نوار تب‌ها نیاید.
+        WaterFab(factory, Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 96.dp))
     }
 
     if (showWeek) {
@@ -160,5 +182,35 @@ private fun TrainingContent(factory: ViewModelFactory, navigator: Navigator) {
             },
             dismissButton = { TextButton(onClick = { showWeek = false }) { Text("انصراف", color = PetroColors.TextDim) } },
         )
+    }
+}
+
+/**
+ * دکمه‌ی آب‌خوری وب (فقط سمت کاربر، بدون سرور — مثل localStorage وب):
+ * هر ضربه یک لیوان اضافه می‌کند؛ شمارنده‌ی روز در SharedPreferences گوشی می‌ماند
+ * و با وب همگام نمی‌شود (وب هم شمارش را فقط در مرورگر خودش نگه می‌دارد).
+ */
+@Composable
+private fun WaterFab(factory: ViewModelFactory, modifier: Modifier = Modifier) {
+    val vm: WaterViewModel = viewModel(factory = factory)
+    val count by vm.count.collectAsStateWithLifecycle()
+    Box(
+        modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(PetroColors.Panel2)
+            .clickable { vm.increment() },
+        contentAlignment = Alignment.Center,
+    ) {
+        TablerIcon("glass", tint = PetroColors.Lime, size = 24.dp)
+        if (count > 0) {
+            Box(
+                Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp).size(20.dp)
+                    .clip(RoundedCornerShape(10.dp)).background(PetroColors.Yellow),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    Formatters.fa(count.toString()), color = Color(0xFF0F1420),
+                    fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                )
+            }
+        }
     }
 }

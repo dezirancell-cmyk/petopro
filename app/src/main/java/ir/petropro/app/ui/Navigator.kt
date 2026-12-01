@@ -1,6 +1,9 @@
 package ir.petropro.app.ui
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import ir.petropro.app.domain.Route
 import ir.petropro.app.domain.RoleTabs
 import ir.petropro.app.domain.Routes
@@ -21,6 +24,10 @@ class Navigator(start: String) {
     val current: Screen get() = stack.last()
     val canPop: Boolean get() = stack.size > 1
 
+    /** زیرتبِ درخواستیِ «برنامه من» (مثلاً آنالیز بدن از روی کاشی داشبورد)؛ MyProgramScreen آن را مصرف می‌کند */
+    var pendingMyProgramSub by mutableStateOf<String?>(null)
+        private set
+
     fun push(screen: Screen) {
         if (stack.last() != screen) stack.add(screen)
     }
@@ -29,16 +36,24 @@ class Navigator(start: String) {
         if (stack.size > 1) stack.removeAt(stack.lastIndex)
     }
 
-    fun selectTab(key: String) {
+    fun selectTab(key: String, sub: String? = null) {
+        if (key == "myprogram") pendingMyProgramSub = sub
         stack.clear()
         stack.add(Screen.Tab(key))
+    }
+
+    fun consumeMyProgramSub(): String? {
+        val s = pendingMyProgramSub
+        pendingMyProgramSub = null
+        return s
     }
 
     /** مقصد اعلان (route سرور) → صفحه‌ی مربوط */
     fun openRoute(raw: String?, role: String?) {
         when (val r = Routes.parse(raw)) {
             is Route.Home -> selectTab("dashboard")
-            is Route.Program, is Route.ProgramRequests -> selectTab("myprogram")
+            is Route.Program -> selectTab("myprogram")
+            is Route.ProgramRequests -> selectTab("requests")
             is Route.Checkin -> selectTab(if (RoleTabs.isAthleteRole(role)) "readiness" else "dashboard")
             is Route.Announcements -> push(Screen.Notifications)
             is Route.Profile -> push(Screen.Settings)

@@ -43,8 +43,8 @@ object RoleTabs {
             recommendations, coachAssistant, injuries, athletesProgress,
         ),
         // در وب «recommendations» در TABS ورزشکار هست ولی در EXTRA_TAB_KEYS او نیست (فقط پرو) → برای ورزشکار نمایش داده نمی‌شود
-        ATHLETE to listOf(dashboard, readiness, myprogram, progress, aiCoach),
-        PRO_ATHLETE to listOf(dashboard, readiness, myprogram, progress, aiCoach, recommendations),
+        ATHLETE to listOf(dashboard, readiness, myprogram, progress, aiCoach, TabDef("requests", "درخواست برنامه", "inbox")),
+        PRO_ATHLETE to listOf(dashboard, readiness, myprogram, progress, aiCoach, recommendations, TabDef("requests", "درخواست برنامه", "inbox")),
     )
 
     /** تب‌های اصلی منوی شناور پایین (CORE_TAB_KEYS در وب) */
@@ -56,7 +56,11 @@ object RoleTabs {
     )
 
     /** تب‌هایی که تا این فاز در اپ کار می‌کنند */
-    val IMPLEMENTED: Set<String> = setOf("dashboard", "myprogram", "readiness", "progress", "injuries", "recommendations", "ai_coach")
+    val IMPLEMENTED: Set<String> = setOf(
+        "dashboard", "myprogram", "readiness", "progress", "injuries",
+        "recommendations", "ai_coach", "library", "requests", "athlete_analysis",
+        "programs", "nutrition", "athletes_progress",
+    )
 
     private fun roleOrDefault(role: String?) = if (role != null && ALL.containsKey(role)) role else ATHLETE
 
