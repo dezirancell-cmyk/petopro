@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -200,9 +201,8 @@ fun MuscleHeatmapCard(
                             .onSizeChanged { canvasSize = it }
                             .pointerInput(current) {
                                 // Animatable را نمی‌توان مستقیم در awaitPointerEventScope صدا زد
-                                // (اسکوپِ محدود)؛ پس کوروتین‌اسکوپِ pointerInput را می‌گیریم و
-                                // snapTo/animateTo را در آن launch می‌کنیم.
-                                val animScope = coroutineScope
+                                // (اسکوپِ محدود و PointerInputScope هم coroutineScope ندارد)؛ پس
+                                // snapTo/animateTo را در scope کامپوزابل (rememberCoroutineScope) اجرا می‌کنیم.
                                 awaitPointerEventScope {
                                     while (true) {
                                         val down = awaitPointerEvent()
@@ -219,7 +219,7 @@ fun MuscleHeatmapCard(
                                             val dx = c.position.x - c.previousPosition.x
                                             totalDx += dx
                                             if (abs(totalDx) > 8f) dragging = true
-                                            if (dragging) animScope.launch { angleAnim.snapTo(startAngle + totalDx * 0.6f) }
+                                            if (dragging) scope.launch { angleAnim.snapTo(startAngle + totalDx * 0.6f) }
                                             c.consume()
                                         }
                                         if (!dragging) {
@@ -228,7 +228,7 @@ fun MuscleHeatmapCard(
                                             val (targetAngle, targetView) = nearestKeyframe(angleAnim.value)
                                             view = targetView
                                             val diff = ((targetAngle - angleAnim.value + 540f) % 360f) - 180f
-                                            animScope.launch { angleAnim.animateTo(angleAnim.value + diff, tween(260)) }
+                                            scope.launch { angleAnim.animateTo(angleAnim.value + diff, tween(260)) }
                                         }
                                     }
                                 }
