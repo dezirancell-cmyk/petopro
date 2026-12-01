@@ -318,8 +318,8 @@ private fun SemiGauge(value: Int, max: Int, label: String, color: Color) {
             val diameter = size.width - stroke
             val topLeft = Offset(stroke / 2, size.height - diameter / 2 - stroke / 2)
             val arcSize = Size(diameter, diameter)
-            drawArc(Color(0xFF2A3550), 180f, 180f, false, topLeft, arcSize, Stroke(stroke, cap = StrokeCap.Round))
-            if (frac > 0f) drawArc(color, 180f, 180f * frac, false, topLeft, arcSize, Stroke(stroke, cap = StrokeCap.Round))
+            drawArc(Color(0xFF2A3550), 180f, 180f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+            if (frac > 0f) drawArc(color, 180f, 180f * frac, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
         }
         Text("$value از $max", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PetroColors.Text)
         Text(label, fontSize = 11.sp, color = PetroColors.TextDim)

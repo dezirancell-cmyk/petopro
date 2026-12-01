@@ -257,7 +257,7 @@ object MuscleHeatmap {
                 val px = artPixels[i]
                 val r = (px shr 16) and 0xFF; val g = (px shr 8) and 0xFF; val b = px and 0xFF
                 // سایه: روشناییِ تصویرِ عضله؛ ترکیبِ `color` وب: فام/اشباع از رنگِ شدت، روشنایی از سایه.
-                val lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255f * 100f
+                val lum = (0.299f * r + 0.587f * g + 0.114f * b) / 255f * 100f
                 val rgb = hslToRgb(info.hue, satOut, lum)
                 val basePx = outPixels[i]
                 val br = (basePx shr 16) and 0xFF; val bg = (basePx shr 8) and 0xFF; val bb = basePx and 0xFF

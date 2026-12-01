@@ -55,10 +55,10 @@ fun BarChart(
                 val frac = if (v == null || maxValue <= 0) 0f else (v / maxValue).coerceIn(0.0, 1.0).toFloat()
                 Box(
                     Modifier.fillMaxWidth().height(maxOf(2.dp, chartHeight * frac)).clip(RoundedCornerShape(4.dp))
-                        .background(
-                            if (v == null) PetroColors.Border
-                            else if (gradient) Brush.verticalGradient(listOf(PetroColors.Brand, PetroColors.Brand2))
-                            else barColor
+                        .then(
+                            if (v == null) Modifier.background(PetroColors.Border)
+                            else if (gradient) Modifier.background(Brush.verticalGradient(listOf(PetroColors.Brand, PetroColors.Brand2)))
+                            else Modifier.background(barColor)
                         )
                 )
                 Text(b.label, fontSize = 10.sp, color = PetroColors.TextMute, maxLines = 1)

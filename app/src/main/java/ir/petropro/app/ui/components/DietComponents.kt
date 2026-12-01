@@ -267,7 +267,7 @@ fun DietItemDeleteButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 /** سربرگ وعده عین .day-head.meal-head وب: پس‌زمینه‌ی برندِ ۱۲٪، گوشه‌ی ۹، فاصله‌ی ۸×۱۰ */
 @Composable
-fun MealHeadBar(content: @Composable RowScope.() -> Unit, modifier: Modifier = Modifier) {
+fun MealHeadBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
         modifier.fillMaxWidth()
             .background(Color(0xFF5B8CFF).copy(alpha = 0.12f), RoundedCornerShape(9.dp))

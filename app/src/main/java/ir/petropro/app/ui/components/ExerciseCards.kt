@@ -172,7 +172,7 @@ fun PexAddSetButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
  * در انتظار همگام‌سازی (pending): حاشیه‌ی خط‌چین + ti-cloud-off.
  */
 @Composable
-fun PexSetTick(pending: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PexSetTick(pending: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         modifier
             .size(29.dp)

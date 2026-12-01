@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,10 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.input.pointer.awaitPointerEventScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -198,6 +199,10 @@ fun MuscleHeatmapCard(
                             .aspectRatio(ratio)
                             .onSizeChanged { canvasSize = it }
                             .pointerInput(current) {
+                                // Animatable را نمی‌توان مستقیم در awaitPointerEventScope صدا زد
+                                // (اسکوپِ محدود)؛ پس کوروتین‌اسکوپِ pointerInput را می‌گیریم و
+                                // snapTo/animateTo را در آن launch می‌کنیم.
+                                val animScope = coroutineScope
                                 awaitPointerEventScope {
                                     while (true) {
                                         val down = awaitPointerEvent()
@@ -214,7 +219,7 @@ fun MuscleHeatmapCard(
                                             val dx = c.position.x - c.previousPosition.x
                                             totalDx += dx
                                             if (abs(totalDx) > 8f) dragging = true
-                                            if (dragging) angleAnim.snapTo(startAngle + totalDx * 0.6f)
+                                            if (dragging) animScope.launch { angleAnim.snapTo(startAngle + totalDx * 0.6f) }
                                             c.consume()
                                         }
                                         if (!dragging) {
@@ -223,7 +228,7 @@ fun MuscleHeatmapCard(
                                             val (targetAngle, targetView) = nearestKeyframe(angleAnim.value)
                                             view = targetView
                                             val diff = ((targetAngle - angleAnim.value + 540f) % 360f) - 180f
-                                            angleAnim.animateTo(angleAnim.value + diff, tween(260))
+                                            animScope.launch { angleAnim.animateTo(angleAnim.value + diff, tween(260)) }
                                         }
                                     }
                                 }
@@ -245,9 +250,9 @@ fun MuscleHeatmapCard(
                             val w = (size.width * scale).roundToInt()
                             drawImage(
                                 fromImg,
-                                srcOffset = Offset.Zero,
+                                srcOffset = IntOffset.Zero,
                                 srcSize = IntSize(fromImg.width, fromImg.height),
-                                dstOffset = Offset((size.width - w) / 2f, 0f),
+                                dstOffset = IntOffset(((size.width - w) / 2f).roundToInt(), 0),
                                 dstSize = IntSize(w, size.height.roundToInt()),
                                 alpha = 1f - t * 0.85f,
                             )
@@ -257,9 +262,9 @@ fun MuscleHeatmapCard(
                             val w = (size.width * scale).roundToInt()
                             drawImage(
                                 toImg,
-                                srcOffset = Offset.Zero,
+                                srcOffset = IntOffset.Zero,
                                 srcSize = IntSize(toImg.width, toImg.height),
-                                dstOffset = Offset((size.width - w) / 2f, 0f),
+                                dstOffset = IntOffset(((size.width - w) / 2f).roundToInt(), 0),
                                 dstSize = IntSize(w, size.height.roundToInt()),
                                 alpha = min(1f, t * 1.15f),
                             )

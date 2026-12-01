@@ -44,8 +44,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -575,9 +575,9 @@ private fun MetricChip(metric: WeekMetric, selected: Boolean, onClick: () -> Uni
     Box(
         modifier
             .clip(RoundedCornerShape(9.dp))
-            .background(
-                if (selected) Brush.horizontalGradient(listOf(PetroColors.Brand, PetroColors.Brand2))
-                else PetroColors.Panel2
+            .then(
+                if (selected) Modifier.background(Brush.horizontalGradient(listOf(PetroColors.Brand, PetroColors.Brand2)))
+                else Modifier.background(PetroColors.Panel2)
             )
             .then(
                 if (selected) Modifier
@@ -609,9 +609,9 @@ private fun HalfRingGauge(pct: Int) {
             val r = size.width * 38f / 100f
             val topLeft = Offset(cx - r, cy - r)
             val arcSize = Size(r * 2f, r * 2f)
-            drawArc(PetroColors.Panel2, 180f, 180f, false, topLeft, arcSize, Stroke(stroke, cap = StrokeCap.Round))
+            drawArc(PetroColors.Panel2, 180f, 180f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
             if (frac > 0f) {
-                drawArc(PetroColors.Yellow, 180f, 180f * frac, false, topLeft, arcSize, Stroke(stroke, cap = StrokeCap.Round))
+                drawArc(PetroColors.Yellow, 180f, 180f * frac, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
             }
         }
         Text(

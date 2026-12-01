@@ -101,7 +101,11 @@ class LibraryRepository(
                 if (merged.size < total) {
                     for (m in meta?.muscles.orEmpty()) {
                         val key = m.key ?: continue
-                        val page = fetchPage(muscle = key) ?: run { incomplete = true; continue }
+                        val page = fetchPage(muscle = key)
+                        if (page == null) {
+                            incomplete = true
+                            continue
+                        }
                         merged = mergeExercises(merged, page)
                         if (merged.size >= total) break
                     }
@@ -109,7 +113,11 @@ class LibraryRepository(
                 if (merged.size < total) {
                     for (e in meta?.equipment.orEmpty()) {
                         val key = e.key ?: continue
-                        val page = fetchPage(equipment = key) ?: run { incomplete = true; continue }
+                        val page = fetchPage(equipment = key)
+                        if (page == null) {
+                            incomplete = true
+                            continue
+                        }
                         merged = mergeExercises(merged, page)
                         if (merged.size >= total) break
                     }

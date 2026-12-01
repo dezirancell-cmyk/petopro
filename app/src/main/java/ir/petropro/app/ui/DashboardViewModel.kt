@@ -39,13 +39,17 @@ class DashboardViewModel(c: AppContainer) : ViewModel() {
     private val readinessFlow = MutableStateFlow<ReadinessDto?>(null)
 
     val ui: StateFlow<DashboardUi> = combine(
-        c.readCache.observe(CacheKeys.ME),
-        c.readCache.observe(CacheKeys.PROGRESS),
-        c.readCache.observe(CacheKeys.DASHBOARD),
-        c.programRepository.observePrograms(),
-        c.checkinRepository.observeToday(),
-        readinessFlow.asStateFlow(),
-    ) { me, progress, dash, programs, checkin, readiness ->
+        combine(
+            c.readCache.observe(CacheKeys.ME),
+            c.readCache.observe(CacheKeys.PROGRESS),
+            c.readCache.observe(CacheKeys.DASHBOARD),
+        ) { me, progress, dash -> Triple(me, progress, dash) },
+        combine(
+            c.programRepository.observePrograms(),
+            c.checkinRepository.observeToday(),
+            readinessFlow.asStateFlow(),
+        ) { programs, checkin, readiness -> Triple(programs, checkin, readiness) },
+    ) { (me, progress, dash), (programs, checkin, readiness) ->
         val meResp = parseCached(me?.json, MeResponse.serializer())
         DashboardUi(
             user = meResp?.user,

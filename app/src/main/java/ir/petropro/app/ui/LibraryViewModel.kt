@@ -6,6 +6,7 @@ import ir.petropro.app.core.AppContainer
 import ir.petropro.app.core.Corrective
 import ir.petropro.app.data.LibraryRepository
 import ir.petropro.app.data.LibrarySyncOutcome
+import ir.petropro.app.database.DoneMedia
 import ir.petropro.app.network.LibraryExerciseDto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -50,33 +51,58 @@ class LibraryViewModel(c: AppContainer) : ViewModel() {
     private val syncing = MutableStateFlow(false)
     private val message = MutableStateFlow<String?>(null)
 
+    // combine وب‌کار ۶+ فلو را در این نسخه‌ی کامپایلر نمی‌پذیرد (۲ تا ۵ فلو درست کار می‌کند)؛
+    // پس ۹ فلو را در دو گروه ۵ و ۴ تایی ترکیب می‌کنیم.
+    private data class LibraryMain(
+        val exercises: List<LibraryExerciseDto>,
+        val done: List<DoneMedia>,
+        val filters: LibraryFilters,
+        val mediaDone: Int,
+        val mediaTotal: Int,
+    )
+
+    private data class LibraryMeta(
+        val lastSync: Long,
+        val loaded: Boolean,
+        val syncing: Boolean,
+        val message: String?,
+    )
+
     val ui: StateFlow<LibraryUi> = combine(
-        repo.exercises,
-        c.mediaCache.observeDone(),
-        filters,
-        c.mediaCache.observeLibraryDoneCount(),
-        c.mediaCache.observeLibraryTotalCount(),
-        repo.lastSyncMillis,
-        loaded,
-        syncing,
-        message,
-    ) { exercises, done, f, mediaDone, mediaTotal, lastSync, isLoaded, isSyncing, msg ->
-        val doneMap = done.filter { it.localPath != null }.associate { it.url to it.localPath!! }
+        combine(
+            repo.exercises,
+            c.mediaCache.observeDone(),
+            filters,
+            c.mediaCache.observeLibraryDoneCount(),
+            c.mediaCache.observeLibraryTotalCount(),
+        ) { exercises, done, f, mediaDone, mediaTotal ->
+            LibraryMain(exercises, done, f, mediaDone, mediaTotal)
+        },
+        combine(
+            repo.lastSyncMillis,
+            loaded,
+            syncing,
+            message,
+        ) { lastSync, isLoaded, isSyncing, msg ->
+            LibraryMeta(lastSync, isLoaded, isSyncing, msg)
+        },
+    ) { main, meta ->
+        val doneMap = main.done.filter { it.localPath != null }.associate { it.url to it.localPath!! }
         LibraryUi(
-            all = exercises,
-            filtered = filterExercises(exercises, f),
+            all = main.exercises,
+            filtered = filterExercises(main.exercises, main.filters),
             doneMedia = doneMap,
-            filters = f,
-            muscles = exercises.flatMap { it.primaryMusclesFa }.distinct().sorted(),
-            equipments = exercises.mapNotNull { it.equipmentFa }.distinct().sorted(),
+            filters = main.filters,
+            muscles = main.exercises.flatMap { it.primaryMusclesFa }.distinct().sorted(),
+            equipments = main.exercises.mapNotNull { it.equipmentFa }.distinct().sorted(),
             hasLocal = repo.hasLocalLibrary(),
-            loaded = isLoaded,
-            lastSyncMillis = lastSync,
-            mediaDone = mediaDone,
-            mediaTotal = mediaTotal,
-            correctiveCount = exercises.count { Corrective.isCorrectiveName(it.name) },
-            syncing = isSyncing,
-            message = msg,
+            loaded = meta.loaded,
+            lastSyncMillis = meta.lastSync,
+            mediaDone = main.mediaDone,
+            mediaTotal = main.mediaTotal,
+            correctiveCount = main.exercises.count { Corrective.isCorrectiveName(it.name) },
+            syncing = meta.syncing,
+            message = meta.message,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUi())
 

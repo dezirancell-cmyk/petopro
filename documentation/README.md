@@ -1,4 +1,4 @@
-# PetroPro Android — نسخه‌ی 0.13.3 (اصلاحات صفحه‌های غذایی از اسکرین‌شات‌های وب زنده)
+# PetroPro Android — نسخه‌ی 0.13.4 (رفع ۸۶ خطای کامپایلِ اولین بیلد GitHub Actions)
 
 اپ Native (Kotlin، Jetpack Compose، راست‌به‌چپ و فارسی، تم تیره‌ی هم‌رنگ وب) که به **همان سرور و حساب‌های فعلیِ PetroPro** وصل می‌شود. این پروژه با سرور نسخه‌ی ۵۱۱ (`varzesh511.py`، فاز ۱) کار می‌کند. قرارداد API در `MOBILE_API_511.md` است.
 
@@ -39,6 +39,22 @@
 - **صفحه‌ی ورود عین وب (`ui/LoginActivity.kt`):** کارت ۳۸۰px وسط صفحه با پس‌زمینه‌ی panel و فاصله‌ی داخلی ۳۴×۲۸، لوگوی ۶۰px با گرادیان برند (یا لوگوی باشگاه روی سفید)، عنوان نام باشگاه ۲۲px و زیرعنوان «سامانه مدیریت برنامه‌های تمرینی»، برچسب‌های ۱۲٫۵px، فیلد موبایل وسط‌چین و LTR با فونتِ درشت ۲۶px و فرمت‌دهیِ خودکار «0912  345 6789» (مثل `formatUsernamePhone` وب؛ ارقام فارسی هم تبدیل می‌شوند)، فیلد رمز ۲۶px با دکمه‌ی چشم (Tabler eye/eye-off)، دکمه‌ی «ورود» با آیکون `ti-login` (هنگام ورود: «در حال ورود...»)، جداکننده‌ی «یا» و دکمه‌ی قرمزِ گرادیانی «ثبت‌نام ورزشکار جدید» با `ti-user-plus`. دکمه‌ی «نصب برنامه» وب در اندروید نیست، چون برنامه از قبل نصب است.
 - **ثبت‌نام عین وب (مودال ۳۶۱px):** لوگوی ۵۲px، عنوان «ثبت‌نام ورزشکار جدید»، نام و نام‌خانوادگی کنار هم، موبایل با همان فرمت، رمز (حداقل ۶ کاراکتر) با چشم، کد دعوت مربی (اختیاری) و کپچای ریاضی (جمع دو عدد ۱ تا ۲۰ با دکمه‌ی رفرش؛ جواب پیش از ارسال بررسی می‌شود). ثبت‌نام با `POST /api/register` وب انجام می‌شود (با همان honeypot خالیِ `website`) و بعد با همان مشخصات از `/api/mobile/login` توکن گرفته می‌شود، چون موبایل با Bearer کار می‌کند نه کوکیِ نشست. پیامِ خطا همان پیامِ سرور است.
 - **تغییر نکرده:** دیالوگِ «اطلاعات ارسال‌نشده‌ی کاربر دیگر» برای ورود و ثبت‌نام یکی است (با تأیید، داده‌های کاربر قبلی حذف و ورود/ثبت‌نام تکرار می‌شود) و بنرِ انقضای نشست هم سر جایش است.
+
+## نسخه‌ی 0.13.4: رفع خطاهای کامپایل اولین بیلد (GitHub Actions، ۱ دسامبر)
+
+اولین بیلد در GitHub Actions با ۸۶ خطا در `:app:compileDebugKotlin` متوقف شد. همه از روی متن لاگ خوانده و درست شدند (بدون تغییر رفتار):
+
+- **`combine` با ۶ فلو و بیشتر:** در این زنجیره‌ی ابزار (Kotlin 1.9.24 + coroutines 1.8.1) ترکیبِ ۲ تا ۵ فلو کامپایل می‌شود ولی ۶ فلو به بالا خطای تطبیق overload می‌دهد (کامپایلر سراغ نسخه‌ی vararg می‌رود). سه‌جا بازنویسی شد بدون تغییر منطق: `ProgressViewModel` (۶ فلو → دو ترکیبِ ۳تایی + یک ترکیبِ ۲تایی با Triple)، `DashboardViewModel` (۶ فلو → همان الگو)، `LibraryViewModel` (۹ فلو → گروه‌های ۵ و ۴ تایی با دو data class داخلی `LibraryMain`/`LibraryMeta`).
+- **`c` در `ProgressViewModel`:** پارامتر سازنده `c: AppContainer` بدون `val` بود و در تابع‌های `loadAthleteProgress`/`weekDetail`/`deleteWeek` دیده نمی‌شد → شد `private val c`.
+- **`flowOf(null)`:** در دو `flatMapLatest` (پیشرفت و آنالیز ورزشکارِ دیگر) نوع `Nothing?` استنتاج می‌شد و `emit` خطا می‌داد → شد `flowOf<ProgressUi?>(null)` و `flowOf<BodyAnalysisUi?>(null)`.
+- **`break/continue` در لمبدای inline:** در `LibraryRepository` داخل `run { ... continue }` بود (ویژگی آزمایشی) → با `if (page == null) { incomplete = true; continue }` جایگزین شد.
+- **ایمپورت‌های اشتباه/جاافتاده:** `Dialog` از `material3` ایمپورت شده بود (در material3 نیست) → `androidx.compose.ui.window.Dialog`؛ `StrokeCap` در `ProgressScreen` از `drawscope` ایمپورت شده بود (جایش در `androidx.compose.ui.graphics` است)؛ `padding` در `DietScreen`، `horizontalScroll` در `RequestScreen` و `size` در `MuscleHeatmapView` جا افتاده بودند؛ `awaitPointerEventScope` ایمپورت شده بود درحالی‌که تابعِ عضوِ `PointerInputScope` است و ایمپورت نمی‌خواهد.
+- **آرگومان‌های اشتباه در Canvas:** در `drawArc` پارامتر هفتم `alpha` است نه `style` → در `DashboardScreen` و `ProgressScreen` شد `style = Stroke(...)`؛ در `drawImage` هیت‌مپ `Offset` به‌جای `IntOffset` داده شده بود → شد `IntOffset.Zero` و `IntOffset(...)`؛ در `background` ترکیب `Color` و `Brush` در یک if به هیچ overload نمی‌خورد → در `Charts.kt` و چیپ معیار `ProgressScreen` به دو شاخه‌ی جدا با `.then(...)` تقسیم شد.
+- **ترتیب پارامترها و trailing lambda:** در کاتلین لمبدای انتهایی فقط به آخرین پارامتر می‌چسبد؛ `MealHeadBar(content, modifier)` و `PexSetTick(pending, onClick, modifier)` پارامتر تابعی را آخر نداشتند → جابه‌جا شدند (`modifier` اول، تابع آخر) و محل‌های صدا بدون تغییر ماندند.
+- **عدد اعشاری در هیت‌مپ:** روشنایی با ثابت‌های `Double` حساب می‌شد ولی `hslToRgb` هر سه ورودی را `Float` می‌خواهد → ثابت‌ها `0.299f` و... شدند.
+- **چرخش هیت‌مپ در اسکوپ محدود:** `snapTo`/`animateTo` داخل `awaitPointerEventScope` ممنوع است → `coroutineScope` پوینتراینپوت گرفته و هر دو در `launch` اجرا می‌شوند.
+
+**توجه:** چون بیلد در `compileDebugKotlin` متوقف شده بود، کامپایل تست‌های واحد هنوز در CI اجرا نشده؛ ممکن است بیلد بعدی خطای کامپایل تست نشان بدهد. اگر خطایی آمد متنش را بفرستید.
 
 ## نسخه‌ی 0.13.3: صفحه‌های غذایی عین وب زنده (اسکرین‌شات‌های سری ۴)
 

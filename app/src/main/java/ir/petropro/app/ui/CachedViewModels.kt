@@ -76,15 +76,19 @@ data class ProgressUi(
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class ProgressViewModel(c: AppContainer) : ViewModel() {
+class ProgressViewModel(private val c: AppContainer) : ViewModel() {
     val ui: StateFlow<ProgressUi> = combine(
-        c.readCache.observe(CacheKeys.PROGRESS),
-        c.readCache.observe(CacheKeys.WEEKS),
-        c.readCache.observe(CacheKeys.MUSCLES_7),
-        c.readCache.observe(CacheKeys.MUSCLES_28),
-        c.readCache.observe(CacheKeys.MUSCLES_90),
-        c.readCache.observe(CacheKeys.ANALYTICS),
-    ) { p, w, m, m28, m90, a ->
+        combine(
+            c.readCache.observe(CacheKeys.PROGRESS),
+            c.readCache.observe(CacheKeys.WEEKS),
+            c.readCache.observe(CacheKeys.MUSCLES_7),
+        ) { p, w, m -> Triple(p, w, m) },
+        combine(
+            c.readCache.observe(CacheKeys.MUSCLES_28),
+            c.readCache.observe(CacheKeys.MUSCLES_90),
+            c.readCache.observe(CacheKeys.ANALYTICS),
+        ) { m28, m90, a -> Triple(m28, m90, a) },
+    ) { (p, w, m), (m28, m90, a) ->
         ProgressUi(
             progress = parseCached(p?.json, ProgressResponse.serializer()),
             weeks = parseCached(w?.json, WeeksResponse.serializer())?.weeks.orEmpty().sortedBy { it.weekNumber },
@@ -104,7 +108,7 @@ class ProgressViewModel(c: AppContainer) : ViewModel() {
     private val athleteRefresh = MutableStateFlow(0)
     val athleteUi: StateFlow<ProgressUi?> = combine(athleteId, athleteRefresh) { id, _ -> id }
         .flatMapLatest { id ->
-            if (id == null) flowOf(null)
+            if (id == null) flowOf<ProgressUi?>(null)
             else flow { emit(loadAthleteProgress(id)) }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -190,7 +194,7 @@ class BodyAnalysisViewModel(private val c: AppContainer) : ViewModel() {
     /** آنالیز ورزشکارِ دیگر (مربی/مدیر) — زنده و بدون کش؛ وب latest را جداگانه نمی‌خواند (latest = history[0]) */
     private val athleteId = MutableStateFlow<Int?>(null)
     val athleteUi: StateFlow<BodyAnalysisUi?> = athleteId.flatMapLatest { id ->
-        if (id == null) flowOf(null)
+        if (id == null) flowOf<BodyAnalysisUi?>(null)
         else flow {
             val history = try {
                 val resp = c.network.api.getJson("api/body-analysis/history?athlete_id=$id")
