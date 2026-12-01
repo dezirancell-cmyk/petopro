@@ -66,7 +66,7 @@ class V0131ParityTest {
     @Test
     fun deloadSignalParsing() {
         val json = javaClass.classLoader!!.getResource("fixtures/deload_signal.json")!!.readText()
-        val res = ApiJson.decodeFromString<DeloadResponse>(json)
+        val res = ApiJson.instance.decodeFromString<DeloadResponse>(json)
         assertTrue(res.ok)
         val d = res.deload!!
         assertTrue(d.recommended)
