@@ -77,8 +77,12 @@ class V012ParityTest {
     @Test fun newTabsAndCachesWired() {
         assertTrue(RoleTabs.IMPLEMENTED.contains("requests"))
         assertTrue(RoleTabs.IMPLEMENTED.contains("athlete_analysis"))
-        // تب درخواست برای ورزشکار هم در دسترس است (در وب از «برنامه من» باز می‌شود؛ در اپ کاشی داشبورد هم دارد)
-        assertTrue(RoleTabs.available("athlete").any { it.key == "requests" })
+        // «requests» در وب برای ورزشکار تب نیست (EXTRA_TAB_KEYS.athlete فقط ['ai_coach'] است)؛
+        // فرم درخواست در وب و در اپ از «برنامه من» باز می‌شود (دکمه‌ی «درخواست برنامه جدید»)،
+        // نه با کاشی داشبورد — پس ورزشکار آن را در available نمی‌بیند؛ ادمین تب آن را دارد.
+        assertFalse(RoleTabs.available("athlete").any { it.key == "requests" })
+        assertFalse(RoleTabs.available("pro_athlete").any { it.key == "requests" })
+        assertTrue(RoleTabs.available("admin").any { it.key == "requests" })
         assertTrue(RoleTabs.available("admin").any { it.key == "athlete_analysis" })
         // کش‌های جدید در همگام‌سازی همه‌ی نقش‌ها هستند
         for (role in listOf("athlete", "pro_athlete", "coach", "admin")) {
