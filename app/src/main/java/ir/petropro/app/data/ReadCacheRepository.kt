@@ -20,6 +20,7 @@ object CacheKeys {
     const val BODY_LATEST = "body_latest"
     const val BODY_HISTORY = "body_history"
     const val REQUESTS = "requests"
+    const val PLANNING = "planning"
     const val FOODS = "foods"
     const val RECOMMENDATIONS = "recommendations"
     const val AI_HISTORY = "ai_history"
@@ -39,6 +40,7 @@ object CacheKeys {
         BODY_LATEST to "api/body-analysis/latest",
         BODY_HISTORY to "api/body-analysis/history",
         REQUESTS to "api/program-requests",
+        PLANNING to "api/myplanning",
         FOODS to "api/foods",
         RECOMMENDATIONS to "api/recommendations/pending",
         AI_HISTORY to "api/ai-coach/history",
@@ -48,7 +50,7 @@ object CacheKeys {
     fun forRole(role: String?): Map<String, String> {
         val keys = mutableListOf(
             PROGRESS, WEEKS, MUSCLES_7, MUSCLES_28, MUSCLES_90, ANALYTICS,
-            DIET_PLANS, ME, DASHBOARD, BODY_LATEST, BODY_HISTORY, REQUESTS, FOODS,
+            DIET_PLANS, ME, DASHBOARD, BODY_LATEST, BODY_HISTORY, REQUESTS, FOODS, PLANNING,
         )
         if (role == "athlete" || role == "pro_athlete") keys += AI_HISTORY
         if (role == "pro_athlete" || role == "coach" || role == "admin") keys += RECOMMENDATIONS

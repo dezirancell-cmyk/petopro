@@ -16,8 +16,8 @@ class BrandingRepository(private val api: ApiService, private val store: Session
             store.gymNameFa = b.gymNameFa.takeIf { it.isNotBlank() }
             store.logoUrl = b.logoUrl?.takeIf { it.isNotBlank() }
             b.logoUrl?.takeIf { it.isNotBlank() }?.let {
-                media.registerAsset(it)
-                media.downloadPending()
+                // لوگو فوراً و جدا از صفِ دانلودِ کتابخانه گرفته می‌شود تا هدر سریع درست شود.
+                media.downloadAssetNow(it)
             }
         } catch (e: IOException) {
             // آفلاین: آخرین نام و لوگوی ذخیره‌شده نمایش داده می‌شود

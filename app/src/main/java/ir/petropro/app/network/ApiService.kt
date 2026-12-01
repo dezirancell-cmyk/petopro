@@ -206,6 +206,22 @@ interface ApiService {
     @DELETE("api/program-requests/{id}")
     suspend fun deleteProgramRequest(@Path("id") id: Int): Response<OkResponse>
 
+    /** برنامه‌ی روزانه: فهرست (اولین GET برنامه‌ی «برنامه اصلی» را می‌سازد)، ساخت/ویرایش/حذف/کپی */
+    @GET("api/myplanning")
+    suspend fun planningPrograms(): Response<PlanningListResponse>
+
+    @POST("api/myplanning")
+    suspend fun createPlanningProgram(@Body body: PlanningCreateRequest): Response<PlanningProgramResponse>
+
+    @PUT("api/myplanning/{id}")
+    suspend fun updatePlanningProgram(@Path("id") id: Int, @Body body: PlanningSaveRequest): Response<PlanningProgramResponse>
+
+    @DELETE("api/myplanning/{id}")
+    suspend fun deletePlanningProgram(@Path("id") id: Int): Response<OkResponse>
+
+    @POST("api/myplanning/{id}/duplicate")
+    suspend fun duplicatePlanningProgram(@Path("id") id: Int, @Body body: PlanningNameRequest): Response<PlanningProgramResponse>
+
     @GET("api/sets/today")
     suspend fun setsForDate(@Query("date") date: String): Response<SetsTodayResponse>
 

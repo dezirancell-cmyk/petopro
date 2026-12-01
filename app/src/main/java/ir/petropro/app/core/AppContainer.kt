@@ -10,6 +10,7 @@ import ir.petropro.app.data.ExportRepository
 import ir.petropro.app.data.LibraryRepository
 import ir.petropro.app.data.InjuryRepository
 import ir.petropro.app.data.NotificationRepository
+import ir.petropro.app.data.PlanningRepository
 import ir.petropro.app.data.AiCoachRepository
 import ir.petropro.app.data.BrandingRepository
 import ir.petropro.app.data.RequestRepository
@@ -57,6 +58,7 @@ class AppContainer(context: Context) {
     val aiCoach = AiCoachRepository(network.api)
     val bodyAnalysis = BodyAnalysisRepository(network.api, readCache)
     val requests = RequestRepository(network.api, readCache)
+    val planningRepository = PlanningRepository(network.api, readCache)
     val dietRepository = DietRepository(network.api, readCache)
     val athletesRepository = AthletesRepository(network.api)
     val suggestRepository = SuggestRepository(network.api)

@@ -98,6 +98,9 @@ fun AppRoot(container: AppContainer, routeFlow: StateFlow<String?>, onRouteConsu
 
     val screen = navigator.current
     val settingsVm: SettingsViewModel = viewModel(factory = factory)
+    // نام و لوگوی باشگاه ناهمگام می‌رسند؛ با Flow خوانده می‌شوند تا هدر به‌محضِ رسیدن به‌روز شود.
+    val logoUrl by store.logoUrlFlow.collectAsStateWithLifecycle()
+    val gymName by store.gymNameFaFlow.collectAsStateWithLifecycle()
     var showLogout by remember { mutableStateOf(false) }
     var unsent by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().background(PetroColors.Bg).statusBarsPadding()) {
@@ -108,8 +111,9 @@ fun AppRoot(container: AppContainer, routeFlow: StateFlow<String?>, onRouteConsu
             syncing = syncing,
             unread = unread,
             roleLabel = roleFa(role),
-            brandName = store.gymNameFa ?: "پترو پرو",
-            logoUrl = store.logoUrl,
+            brandName = gymName ?: "پترو پرو",
+            logoUrl = logoUrl,
+            userName = store.fullName ?: store.username,
             onBell = { navigator.push(Screen.Notifications) },
             onSettings = { navigator.push(Screen.Settings) },
         )
@@ -185,11 +189,11 @@ private fun titleOf(screen: Screen, role: String?): String = when (screen) {
     is Screen.Settings -> "تنظیمات برنامه"
 }
 
-/** معادل هدر وب: لوگو و نام باشگاه سمت راست؛ زنگ اعلان، نقش کاربر و تنظیمات سمت چپ. در صفحه‌های داخلی: دکمه‌ی برگشت + عنوان. */
+/** معادل هدر وب: لوگو و نام باشگاه سمت راست؛ نام کاربر، زنگ اعلان، نقش کاربر و تنظیمات سمت چپ. در صفحه‌های داخلی: دکمه‌ی برگشت + عنوان. */
 @Composable
 private fun TopBar(
     title: String, canBack: Boolean, onBack: () -> Unit, syncing: Boolean, unread: Int,
-    roleLabel: String, brandName: String, logoUrl: String?, onBell: () -> Unit, onSettings: () -> Unit,
+    roleLabel: String, brandName: String, logoUrl: String?, userName: String?, onBell: () -> Unit, onSettings: () -> Unit,
 ) {
     Surface(color = Color(0xD9141A2A), border = BorderStroke(1.dp, PetroColors.Border)) {
         Row(
@@ -223,6 +227,10 @@ private fun TopBar(
                 ) { Text(roleLabel, color = PetroColors.Green, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
             }
             IconAction(onClick = onSettings) { TablerIcon("settings", fallback = "⚙") }
+            // نام کاربر مثل هدر وب (در سمت چپ، پیش از بقیه)؛ فقط در صفحه‌ی اصلی.
+            if (!canBack && !userName.isNullOrBlank()) {
+                Text(userName, color = PetroColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }

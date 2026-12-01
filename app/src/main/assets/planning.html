@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>برنامه ریزی من</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f1420; --bg-2:#161d2e; --panel:#1b2436; --panel-2:#212c42;
+    --border:#2a3550; --text:#e7ecf7; --text-dim:#9aa7c2; --text-mute:#6c7a99;
+    --brand:#5b8cff; --brand-2:#7c5cff; --green:#37c98f; --red:#ff5c72; --yellow:#c6ff3a;
+    --free-color:var(--bg-2);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:22px;
+    background:radial-gradient(1200px 700px at 80% -10%, #1c2745 0%, var(--bg) 55%);
+    font-family:"Vazirmatn","Tahoma",sans-serif;
+    color:var(--text);
+    padding:32px 16px 60px;
+  }
+
+  .controls{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:center;
+    align-items:center;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:10px 14px;
+    box-shadow:0 10px 30px rgba(0,0,0,.35);
+    font-size:13px;
+  }
+  .field{ display:flex; flex-direction:row; align-items:center; gap:6px; }
+  .field label{ font-size:13px; color:var(--text-dim); white-space:nowrap; }
+  .time-input{
+    font-family:inherit; font-size:13px; padding:5px 6px;
+    border-radius:8px; border:1px solid var(--border); background:var(--bg-2); color:var(--text);
+    width:88px; text-align:center; letter-spacing:1px; direction:ltr;
+  }
+  .free-badge{
+    font-size:13px; font-weight:700; background:rgba(55,201,143,.15); color:var(--green);
+    border:1px solid rgba(55,201,143,.3); border-radius:12px; padding:9px 16px;
+  }
+
+  .clocks{ display:flex; gap:14px; flex-wrap:nowrap; justify-content:center; }
+  .clock-block{ display:flex; flex-direction:column; align-items:center; gap:6px; flex:1 1 0; min-width:0; }
+  .clock-label{ font-size:12px; font-weight:700; color:var(--text-dim); }
+  .clock-wrap{ width:min(42vw,220px); aspect-ratio:1; }
+  svg{ width:100%; height:100%; display:block; overflow:visible; }
+
+  .num{ font-size:13px; font-weight:700; fill:var(--text); user-select:none; }
+  .tick-major{ stroke:var(--text); stroke-width:2; opacity:0.7; }
+  .tick-minor{ stroke:var(--text); stroke-width:1; opacity:0.28; }
+  .rim{ fill:none; stroke:var(--text); stroke-width:2; opacity:0.55; }
+  .star{ fill:#fff; opacity:0.85; }
+
+  .legend{ display:flex; flex-direction:column; gap:10px; align-items:stretch; width:min(94vw,640px); }
+  .legend-item{ display:flex; align-items:center; gap:7px; font-size:13px; padding:2px 0; }
+  .swatch{ width:13px; height:13px; border-radius:4px; flex:none; }
+
+  .editor{
+    width:min(94vw,760px); background:var(--panel); border:1px solid var(--border); border-radius:16px;
+    padding:14px 12px; box-shadow:0 10px 30px rgba(0,0,0,.35);
+    display:flex; flex-direction:column; gap:4px;
+  }
+  .editor-title{ font-size:13px; font-weight:700; color:var(--text-dim); margin-bottom:4px; }
+  .row{
+    display:grid; grid-template-columns:1fr 68px 68px 26px 24px;
+    gap:5px; align-items:center; padding:8px 0; border-bottom:1px solid var(--border);
+  }
+  .row:last-child{ border-bottom:none; }
+  .row input[type=text]{
+    font-family:inherit; padding:6px 3px; border-radius:8px; border:1px solid var(--border);
+    background:var(--bg-2); color:var(--text); font-size:12px; min-width:0; width:100%;
+  }
+  .row input.f-name{ text-overflow:ellipsis; }
+  .row input.time-input{ text-align:center; letter-spacing:1px; direction:ltr; }
+  .row input[type=color]{ width:26px; height:26px; border:none; border-radius:7px; padding:0; background:none; cursor:pointer; flex:none; }
+  .row button.del{ border:1px solid rgba(255,92,114,.4); background:rgba(255,92,114,.12); color:var(--red); border-radius:7px; width:24px; height:26px; cursor:pointer; font-size:13px; flex:none; padding:0; }
+  .legend-item .alarm-btn{ border:1px solid var(--border); background:var(--bg-2); color:var(--text-dim); border-radius:7px; width:22px; height:22px; cursor:pointer; flex:none; padding:0; display:flex; align-items:center; justify-content:center; text-decoration:none; }
+  .legend-item .alarm-btn.on{ background:rgba(91,140,255,.15); border-color:var(--brand); color:var(--brand); }
+  .legend-item .alarm-btn svg{ width:13px; height:13px; }
+  .legend-item .alarm-btn path{ fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
+  .legend-item .alarm-btn.on path{ fill:currentColor; }
+  .add-btn{ align-self:flex-start; border:1px dashed var(--border); background:transparent; color:var(--text-dim); padding:8px 14px; border-radius:10px; cursor:pointer; font-family:inherit; font-size:13px; }
+
+  .datetime-bar{
+    display:flex; gap:14px; flex-wrap:wrap; justify-content:center; align-items:center;
+    background:linear-gradient(135deg,var(--brand),var(--brand-2)); color:#fff; border-radius:14px; padding:10px 20px;
+    font-size:14px; font-weight:700; box-shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  .datetime-bar .clock-digits{ font-variant-numeric:tabular-nums; letter-spacing:0.5px; }
+  .datetime-bar .sep{ opacity:0.4; }
+  .sync-btn{
+    border:1px solid var(--border); background:var(--bg-2); color:var(--text); border-radius:8px;
+    width:30px; height:30px; font-size:15px; line-height:1; cursor:pointer; font-family:inherit;
+    display:flex; align-items:center; justify-content:center; flex:none;
+  }
+</style>
+</head>
+<body>
+
+  <div class="datetime-bar">
+    <span id="jalaliDate">—</span>
+    <span class="sep">|</span>
+    <span class="clock-digits" id="liveClock">—</span>
+    <span class="sep">|</span>
+    <span>تهران</span>
+  </div>
+
+  <div class="controls">
+    <div class="field">
+      <label>شب از</label>
+      <input type="text" id="nightStart" class="time-input" value="19:00" inputmode="numeric" placeholder="HH:MM" maxlength="5">
+    </div>
+    <div class="field">
+      <label>تا</label>
+      <input type="text" id="nightEnd" class="time-input" value="05:00" inputmode="numeric" placeholder="HH:MM" maxlength="5">
+    </div>
+    <button class="sync-btn" id="syncSunBtn" title="همگام‌سازی با طلوع/غروب امروز">↻</button>
+    <div class="free-badge" id="freeBadge"></div>
+  </div>
+
+  <div class="clocks">
+    <div class="clock-block">
+      <div class="clock-label">00:00 تا 12:00</div>
+      <div class="clock-wrap"><svg id="clockAM" viewBox="0 0 460 460"></svg></div>
+    </div>
+    <div class="clock-block">
+      <div class="clock-label">12:00 تا 24:00</div>
+      <div class="clock-wrap"><svg id="clockPM" viewBox="0 0 460 460"></svg></div>
+    </div>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="editor">
+    <div class="editor-title">لیست فعالیت‌ها</div>
+    <div id="rows"></div>
+    <button class="add-btn" id="addRow">+ افزودن فعالیت</button>
+  </div>
+
+<script>
+const CX = 230, CY = 230;
+const R_DISC = 128;          // inner day/night disc
+const R_RING_IN = 142;       // activity ring inner edge
+const R_RING_OUT = 182;      // activity ring outer edge
+const R_TICK_MIN = 190;
+const R_TICK_MAJ = 198;
+const R_TICK_END = 206;
+const R_NUM = 224;
+
+const faToDigits = s => String(s); // keep English digits everywhere
+
+function pt(deg, r){ return { x: CX + r*Math.sin(deg*Math.PI/180), y: CY - r*Math.cos(deg*Math.PI/180) }; }
+function sectorPath(a1,a2,r){
+  let sweep=(a2-a1+360)%360; if(sweep===0) sweep=360;
+  const large = sweep>180?1:0;
+  const p1=pt(a1,r), p2=pt(a2,r);
+  return `M${CX},${CY} L${p1.x},${p1.y} A${r},${r} 0 ${large} 1 ${p2.x},${p2.y} Z`;
+}
+function ringSectorPath(a1,a2,rOut,rIn){
+  let sweep=(a2-a1+360)%360; if(sweep===0) sweep=360;
+  const large = sweep>180?1:0;
+  const o1=pt(a1,rOut), o2=pt(a2,rOut), i1=pt(a1,rIn), i2=pt(a2,rIn);
+  return `M${o1.x},${o1.y} A${rOut},${rOut} 0 ${large} 1 ${o2.x},${o2.y} L${i2.x},${i2.y} A${rIn},${rIn} 0 ${large} 0 ${i1.x},${i1.y} Z`;
+}
+function complementGaps(segments, total=360){
+  const sorted = segments.slice().sort((x,y)=>x[0]-y[0]);
+  const gaps=[]; let prevEnd=0;
+  sorted.forEach(([a,b])=>{ if(a>prevEnd) gaps.push([prevEnd,a]); prevEnd=Math.max(prevEnd,b); });
+  if(prevEnd<total) gaps.push([prevEnd,total]);
+  return gaps;
+}
+function largestSpan(spans){ if(spans.length===0) return null; return spans.reduce((b,c)=>(c[1]-c[0])>(b[1]-b[0])?c:b); }
+function timeToMinutes(hhmm){ const [h,m]=hhmm.split(':').map(Number); return h*60+m; }
+function digitsToHHMM(raw){
+  const d = String(raw).replace(/\D/g,'').slice(0,4);
+  if(d.length<=2) return d;
+  return d.slice(0,2)+':'+d.slice(2);
+}
+function clampHHMM(v){
+  const m = /^(\d{1,2}):?(\d{0,2})$/.exec(String(v||'').trim());
+  if(!m || m[1]==='') return null;
+  const h = Math.min(23, parseInt(m[1],10));
+  const mi = Math.min(59, parseInt(m[2]||'0',10));
+  return String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0');
+}
+function wireTimeInput(input){
+  input.addEventListener('input', ()=>{
+    input.value = digitsToHHMM(input.value);
+  });
+  input.addEventListener('blur', ()=>{
+    input.value = clampHHMM(input.value) || '00:00';
+    renderAll();
+  });
+  input.addEventListener('keydown', (e)=>{
+    if(e.key==='Enter') input.blur();
+  });
+}
+function piecesOf(startMin,endMin){
+  if(startMin===endMin) return [[0,1440]];
+  if(startMin<endMin) return [[startMin,endMin]];
+  return [[startMin,1440],[0,endMin]];
+}
+function piecesOfNoWrap0(startMin,endMin){ // for activities: equal => zero length, not full day
+  if(startMin===endMin) return [];
+  if(startMin<endMin) return [[startMin,endMin]];
+  return [[startMin,1440],[0,endMin]];
+}
+function durationMinutes(startMin,endMin){ if(startMin===endMin) return 0; return ((endMin-startMin)+1440)%1440; }
+function fmtHM(totalMin){ const h=Math.floor(totalMin/60), m=totalMin%60; return `${faToDigits(h)} ساعت${m? ' و '+faToDigits(m)+' دقیقه':''}`; }
+
+function buildSkeleton(svg,id,hourOffset){
+  svg.innerHTML = `
+    <defs>
+      <radialGradient id="dayGrad-${id}" cx="35%" cy="50%" r="75%">
+        <stop offset="0%" stop-color="#4a5a95"/><stop offset="55%" stop-color="#31406e"/><stop offset="100%" stop-color="#212c4c"/>
+      </radialGradient>
+      <radialGradient id="nightGrad-${id}" cx="65%" cy="50%" r="75%">
+        <stop offset="0%" stop-color="#12172a"/><stop offset="40%" stop-color="#0c101d"/><stop offset="100%" stop-color="#070a12"/>
+      </radialGradient>
+      <clipPath id="clipDisc-${id}"><circle cx="${CX}" cy="${CY}" r="${R_DISC}"/></clipPath>
+    </defs>
+    <g clip-path="url(#clipDisc-${id})">
+      <circle cx="${CX}" cy="${CY}" r="${R_DISC}" fill="url(#dayGrad-${id})"></circle>
+      <g class="nightSlices"></g>
+      <g class="stars"></g>
+    </g>
+    <circle class="rim" cx="${CX}" cy="${CY}" r="${R_DISC}"/>
+    <circle cx="${CX}" cy="${CY}" r="${(R_RING_IN+R_RING_OUT)/2}" fill="none" stroke="none"/>
+    <g class="ringBase"></g>
+    <g class="ringSlices"></g>
+    <circle class="rim" cx="${CX}" cy="${CY}" r="${R_RING_IN}"/>
+    <circle class="rim" cx="${CX}" cy="${CY}" r="${R_RING_OUT}"/>
+    <g class="sunIcon"></g>
+    <g class="moonIcon"></g>
+    <g class="ticks"></g>
+    <g class="numbers"></g>
+  `;
+  // ring base (free color donut)
+  const ringBase = svg.querySelector('.ringBase');
+  const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('d', ringSectorPath(0.01,360,R_RING_OUT,R_RING_IN));
+  p.setAttribute('fill','var(--free-color)');
+  ringBase.appendChild(p);
+
+  const ticksG = svg.querySelector('.ticks');
+  for(let i=0;i<60;i++){
+    const deg=i*6, major=i%5===0;
+    const p1=pt(deg, major?R_TICK_MAJ:R_TICK_MIN);
+    const p2=pt(deg, R_TICK_END);
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',p1.x); line.setAttribute('y1',p1.y);
+    line.setAttribute('x2',p2.x); line.setAttribute('y2',p2.y);
+    line.setAttribute('class', major?'tick-major':'tick-minor');
+    ticksG.appendChild(line);
+  }
+  const numsG = svg.querySelector('.numbers');
+  for(let h=0; h<12; h++){
+    const deg=(h/12)*360;
+    const p3=pt(deg, R_NUM);
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',p3.x); t.setAttribute('y',p3.y+5);
+    t.setAttribute('text-anchor','middle');
+    t.setAttribute('class','num');
+    t.textContent = faToDigits(hourOffset + (h===0?12:h));
+    numsG.appendChild(t);
+  }
+}
+
+const svgAM = document.getElementById('clockAM');
+const svgPM = document.getElementById('clockPM');
+buildSkeleton(svgAM,'am',0);
+buildSkeleton(svgPM,'pm',12);
+
+const starDefs = Array.from({length:20}, ()=>({ ang: Math.random()*360, r: 30+Math.random()*88, s: 0.8+Math.random()*1.4 }));
+
+function renderDiscForClock(svg, domainStart, nightPieces, gradId){
+  const segs=[];
+  nightPieces.forEach(([s,e])=>{
+    const cs=Math.max(s,domainStart), ce=Math.min(e,domainStart+720);
+    if(ce>cs) segs.push([(cs-domainStart)/720*360,(ce-domainStart)/720*360]);
+  });
+
+  const slicesG = svg.querySelector('.nightSlices');
+  slicesG.innerHTML='';
+  segs.forEach(([a,b])=>{
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d', sectorPath(a,b,R_DISC));
+    path.setAttribute('fill', `url(#nightGrad-${gradId})`);
+    slicesG.appendChild(path);
+  });
+
+  const starsG = svg.querySelector('.stars');
+  starsG.innerHTML='';
+  starDefs.forEach(st=>{
+    const inNight = segs.some(([a,b])=> st.ang>=a && st.ang<=b);
+    if(!inNight) return;
+    const p=pt(st.ang, st.r);
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',p.x); c.setAttribute('cy',p.y); c.setAttribute('r',st.s);
+    c.setAttribute('class','star');
+    starsG.appendChild(c);
+  });
+
+  const sunG = svg.querySelector('.sunIcon'); sunG.innerHTML='';
+  const dayGaps = complementGaps(segs);
+  const sunSpan = largestSpan(dayGaps);
+  if(sunSpan){
+    const mid=(sunSpan[0]+sunSpan[1])/2;
+    const sp=pt(mid, R_DISC*0.4);
+    const sc=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    sc.setAttribute('cx',sp.x); sc.setAttribute('cy',sp.y); sc.setAttribute('r',13);
+    sc.setAttribute('fill','var(--yellow)');
+    sunG.appendChild(sc);
+    for(let i=0;i<8;i++){
+      const a=i*45*Math.PI/180;
+      const x1=sp.x+Math.cos(a)*18, y1=sp.y+Math.sin(a)*18;
+      const x2=sp.x+Math.cos(a)*24, y2=sp.y+Math.sin(a)*24;
+      const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+      l.setAttribute('x1',x1); l.setAttribute('y1',y1); l.setAttribute('x2',x2); l.setAttribute('y2',y2);
+      l.setAttribute('stroke','var(--yellow)'); l.setAttribute('stroke-width','3'); l.setAttribute('stroke-linecap','round');
+      sunG.appendChild(l);
+    }
+  }
+
+  const moonG = svg.querySelector('.moonIcon'); moonG.innerHTML='';
+  const moonSpan = largestSpan(segs);
+  if(moonSpan){
+    const mid=(moonSpan[0]+moonSpan[1])/2;
+    const mp=pt(mid, R_DISC*0.4);
+    const mr=12;
+    const mpath=document.createElementNS('http://www.w3.org/2000/svg','path');
+    mpath.setAttribute('d', `M ${mp.x+mr},${mp.y-mr} a ${mr},${mr} 0 1 0 0,${mr*2} a ${mr*0.72},${mr*0.72} 0 1 1 0,${-mr*2} Z`);
+    mpath.setAttribute('fill','#fff');
+    moonG.appendChild(mpath);
+  }
+}
+
+function renderRingForClock(svg, domainStart, activities){
+  const slicesG = svg.querySelector('.ringSlices');
+  slicesG.innerHTML='';
+  activities.forEach(act=>{
+    const s=timeToMinutes(act.start), e=timeToMinutes(act.end);
+    piecesOfNoWrap0(s,e).forEach(([ps,pe])=>{
+      const cs=Math.max(ps,domainStart), ce=Math.min(pe,domainStart+720);
+      if(ce>cs){
+        const a=(cs-domainStart)/720*360, b=(ce-domainStart)/720*360;
+        const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+        path.setAttribute('d', ringSectorPath(a,b,R_RING_OUT,R_RING_IN));
+        path.setAttribute('fill', act.color);
+        slicesG.appendChild(path);
+      }
+    });
+  });
+}
+
+// ---- activity rows (editable) ----
+const rowsEl = document.getElementById('rows');
+let rowSeq=0;
+const defaultActivities = [
+  { name:'خوابیدن',        start:'00:00', end:'07:00', color:'#2d3a7c' },
+  { name:'صبحانه',         start:'10:00', end:'10:30', color:'#f5b942' },
+  { name:'نهار',           start:'14:00', end:'15:00', color:'#4caf7d' },
+  { name:'استراحت / چرت',  start:'15:00', end:'17:00', color:'#8a6fdb' },
+  { name:'باشگاه',         start:'18:30', end:'20:00', color:'#e8623d' },
+  { name:'عصرانه',         start:'20:00', end:'20:30', color:'#e07bb0' },
+];
+const BELL_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2a1 1 0 0 1 1 1v1.06A7.002 7.002 0 0 1 19 11v4l1.6 2.13a1 1 0 0 1-.8 1.6H4.2a1 1 0 0 1-.8-1.6L5 15v-4a7.002 7.002 0 0 1 6-6.94V3a1 1 0 0 1 1-1Zm2.4 18a2.4 2.4 0 0 1-4.8 0Z"/></svg>';
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
+function alarmIntentUri(name, hhmm){
+  if (!IS_ANDROID || !hhmm) return null;
+  const [h,m] = hhmm.split(':').map(Number);
+  return 'intent://#Intent;action=android.intent.action.SET_ALARM;' +
+    'i.android.intent.extra.alarm.HOUR=' + h + ';' +
+    'i.android.intent.extra.alarm.MINUTES=' + m + ';' +
+    'S.android.intent.extra.alarm.MESSAGE=' + encodeURIComponent(name||'فعالیت') + ';' +
+    'B.android.intent.extra.alarm.SKIP_UI=false;end';
+}
+function addRow(data){
+  rowSeq++;
+  const wrap=document.createElement('div');
+  wrap.className='row';
+  wrap.dataset.rowid = rowSeq;
+  wrap.dataset.alarmOn = data.alarmOn ? '1' : '0';
+  wrap.innerHTML = `
+    <input type="text" class="f-name" value="${data.name}" placeholder="نام فعالیت">
+    <input type="text" class="f-start time-input" value="${data.start}" inputmode="numeric" placeholder="HH:MM" maxlength="5">
+    <input type="text" class="f-end time-input" value="${data.end}" inputmode="numeric" placeholder="HH:MM" maxlength="5">
+    <input type="color" class="f-color" value="${data.color}">
+    <button class="del" title="حذف">×</button>
+  `;
+  wrap.querySelector('.f-name').addEventListener('input', renderAll);
+  wrap.querySelector('.f-color').addEventListener('input', renderAll);
+  wrap.querySelectorAll('.time-input').forEach(wireTimeInput);
+  wrap.querySelector('.del').addEventListener('click', ()=>{ wrap.remove(); renderAll(); });
+  rowsEl.appendChild(wrap);
+}
+function getActivities(){
+  return Array.from(rowsEl.querySelectorAll('.row')).map(row=>({
+    rowId: row.dataset.rowid,
+    name: row.querySelector('.f-name').value.trim(),
+    start: row.querySelector('.f-start').value,
+    end: row.querySelector('.f-end').value,
+    color: row.querySelector('.f-color').value,
+    alarmOn: row.dataset.alarmOn === '1',
+  }));
+}
+defaultActivities.forEach(addRow);
+document.getElementById('addRow').addEventListener('click', ()=>{
+  addRow({ name:'فعالیت جدید', start:'09:00', end:'10:00', color:'#6b8fb5' });
+  renderAll();
+});
+
+const nightStartInput = document.getElementById('nightStart');
+const nightEndInput = document.getElementById('nightEnd');
+
+function renderAll(){
+  const nStart = timeToMinutes(nightStartInput.value||'19:00');
+  const nEnd = timeToMinutes(nightEndInput.value||'05:00');
+  const nPieces = piecesOf(nStart,nEnd);
+
+  renderDiscForClock(svgAM, 0, nPieces, 'am');
+  renderDiscForClock(svgPM, 720, nPieces, 'pm');
+
+  const activities = getActivities().slice().sort((a,b)=> timeToMinutes(a.start) - timeToMinutes(b.start));
+  renderRingForClock(svgAM, 0, activities);
+  renderRingForClock(svgPM, 720, activities);
+
+  const legend = document.getElementById('legend');
+  legend.innerHTML='';
+  activities.forEach(act=>{
+    const item=document.createElement('div');
+    item.className='legend-item';
+    item.innerHTML = `<a href="#" class="alarm-btn${act.alarmOn?' on':''}" title="زنگ ساعت">${BELL_SVG}</a><span class="swatch" style="background:${act.color}"></span><span>${act.name||'بدون نام'} (${faToDigits(act.start)}–${faToDigits(act.end)})</span>`;
+    legend.appendChild(item);
+    const alarmBtn = item.querySelector('.alarm-btn');
+    const row = rowsEl.querySelector('.row[data-rowid="'+act.rowId+'"]');
+    // click handler runs BEFORE the browser's own default anchor-navigation
+    // step, so setting href/target here (real user gesture, no JS-triggered
+    // navigation, no postMessage hop) is what lets Android actually catch the
+    // intent:// link and open the Clock app — a location.href assignment or a
+    // relayed postMessage both lose that direct user-activation context.
+    // (also: we deliberately avoid calling the DOM-rebuilding renderAll()
+    // from inside this handler, since that would remove this very anchor
+    // node mid-navigation; scheduleAlarms() alone is enough to re-arm timers.)
+    alarmBtn.addEventListener('click', (ev)=>{
+      const turningOn = !alarmBtn.classList.contains('on');
+      if (!turningOn){
+        ev.preventDefault();
+        alarmBtn.classList.remove('on');
+        if (row) row.dataset.alarmOn = '0';
+        scheduleAlarms(getActivities());
+        return;
+      }
+      ensureAlarmPermission();
+      const uri = alarmIntentUri(act.name, act.start);
+      if (uri){
+        alarmBtn.setAttribute('href', uri);
+        alarmBtn.setAttribute('target', '_top');
+        // no preventDefault: let the real anchor click navigate and trigger the intent
+      } else {
+        ev.preventDefault();
+      }
+      alarmBtn.classList.add('on');
+      if (row) row.dataset.alarmOn = '1';
+      scheduleAlarms(getActivities());
+    });
+  });
+  const freeItem=document.createElement('div');
+  freeItem.className='legend-item';
+  freeItem.innerHTML = `<span class="swatch" style="background:var(--free-color);border:1px solid var(--border)"></span><span>زمان آزاد</span>`;
+  legend.appendChild(freeItem);
+
+  let used=0;
+  activities.forEach(act=> used += durationMinutes(timeToMinutes(act.start), timeToMinutes(act.end)));
+  const free = Math.max(0, 1440-used);
+  document.getElementById('freeBadge').textContent = `مجموع زمان آزاد: ${fmtHM(free)}`;
+
+  scheduleAlarms(activities);
+  scheduleSave();
+}
+
+// ---- alarm ring (in-page only: no browser API can trigger the phone's
+// native alarm clock; this rings a sound + notification while this page is open) ----
+let alarmTimers = [];
+let alarmAudioCtx = null;
+
+function ensureAlarmPermission(){
+  if (!alarmAudioCtx){
+    try{ alarmAudioCtx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){}
+  }
+  if (alarmAudioCtx && alarmAudioCtx.state === 'suspended') alarmAudioCtx.resume();
+  if (window.Notification && Notification.permission === 'default'){
+    Notification.requestPermission();
+  }
+}
+
+function ringAlarm(name){
+  try{
+    if (alarmAudioCtx){
+      for (let i=0;i<3;i++){
+        const t0 = alarmAudioCtx.currentTime + i*0.5;
+        const osc = alarmAudioCtx.createOscillator();
+        const gain = alarmAudioCtx.createGain();
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(0.3, t0+0.02);
+        gain.gain.linearRampToValueAtTime(0.0001, t0+0.35);
+        osc.connect(gain); gain.connect(alarmAudioCtx.destination);
+        osc.start(t0); osc.stop(t0+0.4);
+      }
+    }
+  }catch(e){}
+  if (navigator.vibrate) navigator.vibrate([300,150,300,150,300]);
+  if (window.Notification && Notification.permission === 'granted'){
+    try{ new Notification('زنگ فعالیت', { body: name || 'فعالیت', tag: 'varzesh-planning-alarm' }); }catch(e){}
+  } else {
+    try{ alert('⏰ زمان «' + (name||'فعالیت') + '» رسید'); }catch(e){}
+  }
+}
+
+function scheduleAlarms(activities){
+  alarmTimers.forEach(id=>clearTimeout(id));
+  alarmTimers = [];
+  const now = new Date();
+  const nowMin = now.getHours()*60 + now.getMinutes() + now.getSeconds()/60;
+  activities.filter(a=>a.alarmOn && a.start).forEach(act=>{
+    let target = timeToMinutes(act.start);
+    let deltaMin = target - nowMin;
+    if (deltaMin < 0) deltaMin += 1440;
+    const ms = Math.max(0, deltaMin*60000);
+    const id = setTimeout(function fire(){
+      ringAlarm(act.name);
+      alarmTimers.push(setTimeout(fire, 24*3600000));
+    }, ms);
+    alarmTimers.push(id);
+  });
+}
+
+wireTimeInput(nightStartInput);
+wireTimeInput(nightEndInput);
+
+// ------------------------------------------------------------------
+// تاریخ شمسی و ساعت زنده (به افق تهران)
+// ------------------------------------------------------------------
+const FA_WEEKDAYS = ['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
+const FA_MONTHS = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+
+function gregorianToJalali(gy, gm, gd){
+  const cumDays = [0,31,59,90,120,151,181,212,243,273,304,334];
+  let jy = (gy <= 1600) ? 0 : 979;
+  gy -= (gy <= 1600) ? 621 : 1600;
+  const gy2 = (gm > 2) ? (gy+1) : gy;
+  let days = 365*gy + Math.floor((gy2+3)/4) - Math.floor((gy2+99)/100) + Math.floor((gy2+399)/400) - 80 + gd + cumDays[gm-1];
+  jy += 33*Math.floor(days/12053); days %= 12053;
+  jy += 4*Math.floor(days/1461); days %= 1461;
+  if(days > 365){ jy += Math.floor((days-1)/365); days = (days-1)%365; }
+  let jm, jd;
+  if(days < 186){ jm = 1+Math.floor(days/31); jd = 1+(days%31); }
+  else { jm = 7+Math.floor((days-186)/30); jd = 1+((days-186)%30); }
+  return [jy, jm, jd];
+}
+
+function tehranParts(){
+  // reads current wall-clock date/time as seen in the Asia/Tehran zone, regardless of the device's own zone
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone:'Asia/Tehran', hour12:false,
+    year:'numeric', month:'2-digit', day:'2-digit',
+    hour:'2-digit', minute:'2-digit', second:'2-digit', weekday:'short'
+  });
+  const parts = {};
+  fmt.formatToParts(new Date()).forEach(p=>{ parts[p.type]=p.value; });
+  return {
+    y:+parts.year, m:+parts.month, d:+parts.day,
+    hh:+parts.hour, mm:+parts.minute, ss:+parts.second,
+    weekdayShort: parts.weekday
+  };
+}
+const WEEKDAY_SHORT_MAP = { Sun:0, Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6 };
+
+function updateLiveClock(){
+  const tp = tehranParts();
+  const [jy,jm,jd] = gregorianToJalali(tp.y, tp.m, tp.d);
+  const wd = FA_WEEKDAYS[WEEKDAY_SHORT_MAP[tp.weekdayShort]] ?? '';
+  document.getElementById('jalaliDate').textContent =
+    `${wd} ${faToDigits(jd)} ${FA_MONTHS[jm-1]} ${faToDigits(jy)}`;
+  document.getElementById('liveClock').textContent =
+    `${faToDigits(String(tp.hh).padStart(2,'0'))}:${faToDigits(String(tp.mm).padStart(2,'0'))}:${faToDigits(String(tp.ss).padStart(2,'0'))}`;
+}
+updateLiveClock();
+setInterval(updateLiveClock, 1000);
+
+// ------------------------------------------------------------------
+// طلوع و غروب آفتاب برای تهران (محاسبه‌ی نجومی محلی، بدون نیاز به اینترنت)
+// ------------------------------------------------------------------
+function tehranSunTimes(){
+  const LAT = 35.6892, LON = 51.3890;
+  const RAD = Math.PI/180;
+  const MS_DAY = 86400000;
+  const J1970 = 2440588, J2000 = 2451545;
+
+  function julianFromMs(ms){ return ms/MS_DAY - 0.5 + J1970; }
+  function msFromJulian(j){ return (j + 0.5 - J1970) * MS_DAY; }
+  function daysSinceJ2000(ms){ return julianFromMs(ms) - J2000; }
+
+  const obliquity = RAD*23.4397;
+  function meanAnomaly(d){ return RAD*(357.5291 + 0.98560028*d); }
+  function eclipticLon(M){
+    const center = RAD*(1.9148*Math.sin(M) + 0.02*Math.sin(2*M) + 0.0003*Math.sin(3*M));
+    const perihelion = RAD*102.9372;
+    return M + center + perihelion + Math.PI;
+  }
+  function declinationOf(lon){ return Math.asin(Math.sin(lon)*Math.sin(obliquity)); }
+
+  const lngRad = -LON*RAD, latRad = LAT*RAD;
+  const nowMs = Date.now();
+  const d0 = daysSinceJ2000(nowMs);
+  const cycle = Math.round(d0 - 0.0009 - lngRad/(2*Math.PI));
+
+  function transitApprox(hourAngle, n){ return 0.0009 + (hourAngle+lngRad)/(2*Math.PI) + n; }
+  function transitJulian(approxT, M, lon){ return J2000 + approxT + 0.0053*Math.sin(M) - 0.0069*Math.sin(2*lon); }
+
+  const dsNoon = transitApprox(0, cycle);
+  const Mnoon = meanAnomaly(dsNoon);
+  const Lnoon = eclipticLon(Mnoon);
+  const decNoon = declinationOf(Lnoon);
+  const solarNoonJ = transitJulian(dsNoon, Mnoon, Lnoon);
+
+  function hourAngleFor(altitudeRad, dec){
+    return Math.acos((Math.sin(altitudeRad) - Math.sin(latRad)*Math.sin(dec)) / (Math.cos(latRad)*Math.cos(dec)));
+  }
+
+  const altHorizon = RAD*-0.833; // standard refraction + solar radius correction
+  const H = hourAngleFor(altHorizon, decNoon);
+  const dsSet = transitApprox(H, cycle);
+  const Mset = meanAnomaly(dsSet);
+  const Lset = eclipticLon(Mset);
+  const setJ = transitJulian(dsSet, Mset, Lset);
+  const riseJ = solarNoonJ - (setJ - solarNoonJ);
+
+  return { sunriseMs: msFromJulian(riseJ), sunsetMs: msFromJulian(setJ) };
+}
+
+function tehranHM(ms){
+  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone:'Asia/Tehran', hour12:false, hour:'2-digit', minute:'2-digit' });
+  return fmt.format(new Date(ms)); // "HH:MM"
+}
+
+function syncNightRangeToSun(){
+  try{
+    const { sunriseMs, sunsetMs } = tehranSunTimes();
+    nightStartInput.value = tehranHM(sunsetMs);
+    nightEndInput.value = tehranHM(sunriseMs);
+    renderAll();
+  }catch(e){ /* keep manual defaults if calculation fails */ }
+}
+document.getElementById('syncSunBtn').addEventListener('click', syncNightRangeToSun);
+
+// ------------------------------------------------------------------
+// اتصال به صفحه‌ی والد (parent) برای ذخیره/بارگذاری چند برنامه
+// از طریق postMessage — این iframe به‌تنهایی چیزی ذخیره نمی‌کند؛
+// هر تغییری را (با تأخیر کوتاه) برای والد می‌فرستد تا در دیتابیس نگه دارد.
+// ------------------------------------------------------------------
+let _suppressSave = false;
+let _saveTimer = null;
+function scheduleSave(){
+  if (_suppressSave) return;
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(postStateToParent, 500);
+}
+function postStateToParent(){
+  try{
+    parent.postMessage({
+      type: 'planningState',
+      nightStart: nightStartInput.value,
+      nightEnd: nightEndInput.value,
+      activities: getActivities(),
+    }, '*');
+  }catch(e){}
+}
+function loadStateFromParent(state){
+  _suppressSave = true;
+  rowsEl.innerHTML = '';
+  rowSeq = 0;
+  const acts = (state && Array.isArray(state.activities) && state.activities.length) ? state.activities : defaultActivities;
+  acts.forEach(addRow);
+  if (state && state.nightStart) nightStartInput.value = state.nightStart;
+  if (state && state.nightEnd) nightEndInput.value = state.nightEnd;
+  _suppressSave = false;
+  renderAll();
+}
+window.addEventListener('message', function(ev){
+  const msg = ev.data;
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'planningInit'){
+    _suppressSave = true;
+    if (msg.state && (msg.state.activities || msg.state.nightStart || msg.state.nightEnd)){
+      loadStateFromParent(msg.state);
+    } else {
+      // برنامه‌ی جدید/خالی: پیش‌فرض‌ها را نگه دار ولی فوراً برای والد بفرست تا ذخیره شود
+      _suppressSave = false;
+      postStateToParent();
+    }
+    _suppressSave = false;
+  } else if (msg.type === 'planningRequestState'){
+    postStateToParent();
+  }
+});
+// به والد اطلاع بده که آماده‌ی دریافت داده هستیم
+try{ parent.postMessage({ type:'planningReady' }, '*'); }catch(e){}
+
+// on first load, auto-fill the night range with today's real Tehran sunset/sunrise
+syncNightRangeToSun();
+
+renderAll();
+</script>
+</body>
+</html>

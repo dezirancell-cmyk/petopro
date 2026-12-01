@@ -32,6 +32,7 @@ class ViewModelFactory(private val container: AppContainer, private val dayId: I
             modelClass.isAssignableFrom(SuggestViewModel::class.java) -> SuggestViewModel(container)
             modelClass.isAssignableFrom(ReadinessViewModel::class.java) -> ReadinessViewModel(container)
             modelClass.isAssignableFrom(WaterViewModel::class.java) -> WaterViewModel(container)
+            modelClass.isAssignableFrom(PlanningViewModel::class.java) -> PlanningViewModel(container)
             else -> throw IllegalArgumentException("ViewModel ناشناخته: ${modelClass.name}")
         }
         return vm as T

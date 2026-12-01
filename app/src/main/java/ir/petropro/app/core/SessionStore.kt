@@ -22,6 +22,17 @@ class SessionStore(private val context: Context) {
     private val _sessionExpired = MutableStateFlow(false)
     val sessionExpired: StateFlow<Boolean> = _sessionExpired.asStateFlow()
 
+    /**
+     * نام و لوگوی باشگاه به‌صورت Flow: مقدارشان ناهمگام (بعد از اولین ترکیب صفحه)
+     * می‌رسد؛ خواندنِ مستقیمِ var در Compose باعث می‌شود هدر تا ترکیب بعدی
+     * لوگوی پیش‌فرض (هالتر) را نشان بدهد.
+     */
+    private val _logoUrl = MutableStateFlow(plain.getString(KEY_LOGO, null))
+    val logoUrlFlow: StateFlow<String?> = _logoUrl.asStateFlow()
+
+    private val _gymNameFa = MutableStateFlow(plain.getString(KEY_GYM_NAME, null))
+    val gymNameFaFlow: StateFlow<String?> = _gymNameFa.asStateFlow()
+
     private fun createSecure(): SharedPreferences {
         fun build(): SharedPreferences {
             val key = MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
@@ -111,11 +122,17 @@ class SessionStore(private val context: Context) {
     /** نام و لوگوی باشگاه (عمومی؛ حتی قبل از ورود) */
     var gymNameFa: String?
         get() = plain.getString(KEY_GYM_NAME, null)
-        set(value) = plain.edit().putString(KEY_GYM_NAME, value).apply()
+        set(value) {
+            plain.edit().putString(KEY_GYM_NAME, value).apply()
+            _gymNameFa.value = value
+        }
 
     var logoUrl: String?
         get() = plain.getString(KEY_LOGO, null)
-        set(value) = plain.edit().putString(KEY_LOGO, value).apply()
+        set(value) {
+            plain.edit().putString(KEY_LOGO, value).apply()
+            _logoUrl.value = value
+        }
 
     val isLoggedIn: Boolean get() = !token.isNullOrEmpty()
 

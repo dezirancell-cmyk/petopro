@@ -56,7 +56,7 @@ import ir.petropro.app.ui.components.LimeButton
 import ir.petropro.app.ui.components.TablerIcon
 import ir.petropro.app.ui.theme.PetroColors
 
-/** «برنامه من» با زیرتب‌ها مثل وب (MYPROGRAM_SUBTABS): تمرین، تغذیه، آنالیز بدن */
+/** «برنامه من» با زیرتب‌ها مثل وب (MYPROGRAM_SUBTABS): آنالیز بدن، تمرین، تغذیه، روزانه */
 @Composable
 fun MyProgramScreen(factory: ViewModelFactory, navigator: Navigator, role: String? = null) {
     var sub by rememberSaveable { mutableStateOf("training") }
@@ -66,13 +66,15 @@ fun MyProgramScreen(factory: ViewModelFactory, navigator: Navigator, role: Strin
     }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 0.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SubTabTile("آنالیز بدن", "scan", sub == "bodyanalysis", Modifier.weight(1f)) { sub = "bodyanalysis" }
             SubTabTile("برنامه تمرینی", "barbell", sub == "training", Modifier.weight(1f)) { sub = "training" }
             SubTabTile("برنامه تغذیه", "apple", sub == "diet", Modifier.weight(1f)) { sub = "diet" }
-            SubTabTile("آنالیز بدن", "scan", sub == "bodyanalysis", Modifier.weight(1f)) { sub = "bodyanalysis" }
+            SubTabTile("برنامه روزانه", "calendar-time", sub == "planning", Modifier.weight(1f)) { sub = "planning" }
         }
         when (sub) {
             "diet" -> DietScreen(factory, role)
             "bodyanalysis" -> BodyAnalysisScreen(factory, navigator, role)
+            "planning" -> PlanningScreen(factory)
             else -> TrainingContent(factory, navigator)
         }
     }

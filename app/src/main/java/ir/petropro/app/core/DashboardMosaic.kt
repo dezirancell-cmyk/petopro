@@ -1,0 +1,69 @@
+package ir.petropro.app.core
+
+/**
+ * مدل خالص موزاییک داشبورد ورزشکار وب (RENDERERS.dashboard + ‎.stats-grid در css):
+ * گرید ۴ ستونی با ردیف ۸۰dp؛ ترتیب دقیق وب (نسخه‌ی ۴۷۷):
+ * ۱) آمادگی امروز (۲×۱) ۲) آنالیز بدن (۲×۲) ۳) برنامه من (۱×۲)
+ * ۴) اشتراک پنل (۱×۲) ۵) اشتراک باشگاه (۲×۲) ۶) جلسه انجام‌شده (۲×۱).
+ * چیدمان فیزیکی در گرید ltr وب: آمادگی سمت چپ، آنالیز بدن سمت راست.
+ */
+enum class MosaicTile(val key: String, val colSpan: Int, val rowSpan: Int) {
+    READINESS("readiness", 2, 1),
+    BODY_ANALYSIS("bodyanalysis", 2, 2),
+    PROGRAMS("programs", 1, 2),
+    PANEL_SUB("panelSub", 1, 2),
+    MEMBERSHIP("membership", 2, 2),
+    SESSIONS("sessions", 2, 1),
+}
+
+/** ترتیب کاشی‌های موزاییک ورزشکار، دقیقاً مثل وب. */
+fun athleteMosaicOrder(): List<MosaicTile> = MosaicTile.values().toList()
+
+/**
+ * یک رینگ گیج «اشتراک باشگاه» (membershipGaugesHtml + ringGaugeCard):
+ * فقط مقدار نمایش داده می‌شود، بدون «از کل»؛ درصد بریده‌شده در ۰..۱؛
+ * مقدارِ ناموجود «—» است (مثل ringGaugeCard وب).
+ */
+data class GaugeDatum(val display: String, val pct: Float)
+
+fun membershipGauge(value: Int?, total: Int?): GaugeDatum {
+    val pct = if (value != null && total != null && total > 0) {
+        (value.toFloat() / total).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    return GaugeDatum(display = value?.toString() ?: "—", pct = pct)
+}
+
+/** کاشی عمودی «اشتراک پنل» (panelSubTileHtml): پرشدن از پایین + گرادیان + برچسب. */
+enum class PanelFillVariant { UNLIMITED, NORMAL, LOW, EXPIRED }
+
+data class PanelFill(
+    val pct: Float,
+    val variant: PanelFillVariant,
+    val numText: String,
+    val label: String,
+)
+
+fun panelSubFill(remaining: Int?, total: Int?): PanelFill {
+    // وب: وقتی panel_sub_days ثبت نشده باشد، کاشی «نامحدود» سبز با ∞ است.
+    if (remaining == null || total == null) {
+        return PanelFill(1f, PanelFillVariant.UNLIMITED, "∞", "اشتراکِ پنل")
+    }
+    if (remaining <= 0) {
+        return PanelFill(0.05f, PanelFillVariant.EXPIRED, "0", "اشتراکِ پنل تمام‌شده")
+    }
+    val pct = if (total > 0) (remaining.toFloat() / total).coerceIn(0.05f, 1f) else 0.05f
+    return if (remaining <= 3) {
+        PanelFill(pct, PanelFillVariant.LOW, remaining.toString(), "روزِ باقی‌مانده")
+    } else {
+        PanelFill(pct, PanelFillVariant.NORMAL, remaining.toString(), "روزِ باقی‌مانده")
+    }
+}
+
+/**
+ * زیرنویس کاشی آمادگی (RENDERERS.dashboard): وقتی ثبت شده «نمره/۱۰۰ — باند»،
+ * وگرنه «هنوز ثبت نشده» — بدون پسوند «برای ثبت لمس کنید» (وب آن را ندارد).
+ */
+fun readinessDashSub(score: Int?, bandLabel: String?): String =
+    if (score != null) "$score/100 — ${bandLabel.orEmpty()}" else "هنوز ثبت نشده"

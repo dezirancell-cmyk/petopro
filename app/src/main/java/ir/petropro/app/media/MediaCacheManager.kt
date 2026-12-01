@@ -195,6 +195,20 @@ class MediaCacheManager(
         }
     }
 
+    /**
+     * دانلود فوریِ یک داراییِ مشخص (مثل لوگوی باشگاه) بدون انتظار برای صفِ دانلودها:
+     * لوگو نباید پشتِ صدها فایلِ کتابخانه بماند، وگرنه هدر تا پایانِ همگام‌سازی
+     * هالترِ پیش‌فرض را نشان می‌دهد.
+     */
+    suspend fun downloadAssetNow(url: String): DownloadResult = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            upsertAsset(url, null, null)
+            val m = db.mediaDao().get(url) ?: return@withLock DownloadResult.DONE
+            if (m.state == MediaState.DONE && isReadable(m)) return@withLock DownloadResult.DONE
+            downloadOne(m)
+        }
+    }
+
     private suspend fun downloadOne(m: MediaEntity): DownloadResult {
         val target = File(dir, targetNameFor(m.url))
         val part = partFileFor(m.url)

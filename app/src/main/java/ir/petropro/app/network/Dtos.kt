@@ -3,6 +3,7 @@ package ir.petropro.app.network
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /** ساختارها دقیقاً از پاسخ‌های واقعی سرور نسخه ۵۱۱ گرفته شده‌اند (نمونه‌ها در app/src/test/resources/fixtures). */
 
@@ -1143,3 +1144,39 @@ data class DeloadDto(
 
 @Serializable
 data class DeloadResponse(val ok: Boolean = false, val deload: DeloadDto? = null)
+
+/** برنامه‌ی روزانه (GET /api/myplanning وب) — data همان state صفحه‌ی planning.html است */
+@Serializable
+data class PlanningProgramDto(
+    val id: Int,
+    val name: String = "",
+    val data: JsonObject = JsonObject(emptyMap()),
+    @SerialName("order_index") val orderIndex: Int? = null,
+)
+
+@Serializable
+data class PlanningListResponse(val ok: Boolean = false, val programs: List<PlanningProgramDto> = emptyList())
+
+@Serializable
+data class PlanningProgramResponse(val ok: Boolean = false, val program: PlanningProgramDto? = null)
+
+/** ساخت برنامه‌ی روزانه (POST /api/myplanning) — وب همیشه data را (حتی خالی) می‌فرستد */
+@Serializable
+data class PlanningCreateRequest(
+    val name: String,
+    val data: JsonObject = JsonObject(emptyMap()),
+)
+
+/**
+ * ویرایش برنامه‌ی روزانه (PUT /api/myplanning/{id}) — وب name و data را جداگانه می‌فرستد؛
+ * با explicitNulls=false فیلد null اصلاً ارسال نمی‌شود.
+ */
+@Serializable
+data class PlanningSaveRequest(
+    val name: String? = null,
+    val data: JsonObject? = null,
+)
+
+/** کپی برنامه‌ی روزانه (POST /api/myplanning/{id}/duplicate) */
+@Serializable
+data class PlanningNameRequest(val name: String)
