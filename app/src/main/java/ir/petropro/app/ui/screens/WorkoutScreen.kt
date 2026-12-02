@@ -1,7 +1,7 @@
 package ir.petropro.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,15 +12,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,8 +35,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -45,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ir.petropro.app.R
 import ir.petropro.app.core.AppContainer
 import ir.petropro.app.core.Formatters
 import ir.petropro.app.core.JsonLists
@@ -122,14 +126,17 @@ private fun ExerciseCard(ex: ExerciseUi, api: ApiService, navigator: Navigator?,
     val scope = rememberCoroutineScope()
 
     Box(Modifier.fillMaxWidth()) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = PexNotchShape,
-            color = PetroColors.Bg2,
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+        // بریدگی گوشه‌ی بالا-چپ وب (.pex-card + pexNotchClipPath در app.js): شکل به‌جای
+        // Surface، با clip/background/border صریح اعمال می‌شود تا بریدگی حتماً دیده شود.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(PexNotchShape)
+                .background(PetroColors.Bg2, PexNotchShape)
+                .border(1.dp, Color.White.copy(alpha = 0.14f), PexNotchShape)
         ) {
             Column(
-                Modifier.padding(start = 11.dp, end = 7.dp, top = 41.dp, bottom = 14.dp),
+                Modifier.fillMaxWidth().padding(start = 11.dp, end = 7.dp, top = 41.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(13.dp)) {
@@ -201,31 +208,41 @@ private fun ExerciseCard(ex: ExerciseUi, api: ApiService, navigator: Navigator?,
                 }
             }
         }
-        // ردیف بالای کارت وب (.pex-notch-content با dir=ltr): تگ عضله، گرم‌کردن، عنوان.
+        // ردیف بالای کارت وب (.pex-notch-content با dir=ltr): ترتیب دقیق وب —
+        // دکمه‌ی آسیب، تاریخچه، تگ عضله، گرم‌کردن، عنوان.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 9.dp, end = 6.dp, top = 8.dp),
+                    .padding(start = 6.dp, end = 9.dp, top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (muscles.isNotEmpty()) MuscleTag(muscles.joinToString(" • "))
-                if (item.isWarmup) WarmupBadge()
-                Text(
-                    titleText,
-                    color = if (allDone) PetroColors.TextMute else PetroColors.Text,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Right,
-                    textDecoration = if (allDone) TextDecoration.LineThrough else null,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                // دکمه‌های وب روی کارت: تاریخچه (ساعت) و گزارش آسیب (قرمز)
+                // دکمه‌ی گزارش آسیب وب (.pex-hist-btn.pex-injury-btn): دایره‌ی قرمز ۳۸٫۴px
+                // با آیکون وزنه‌بردار سفید؛ با جابه‌جایی بالا-چپ روی گوشه‌ی بریدگی کارت می‌نشیند.
                 Box(
-                    Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(PetroColors.Panel2)
+                    Modifier
+                        .size(35.dp)
+                        .offset((-8).dp, (-10).dp)
+                        .shadow(8.dp, CircleShape, spotColor = Color(0xFFFF1744).copy(alpha = 0.6f))
+                        .background(Color(0xFFFF1744), CircleShape)
+                        .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                        .clickable { navigator?.selectTab("injuries") },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_injury),
+                        contentDescription = "گزارش آسیب‌دیدگی",
+                        tint = Color.White,
+                        modifier = Modifier.size(29.dp),
+                    )
+                }
+                // دکمه‌ی تاریخچه‌ی وب (.pex-hist-btn): دایره‌ی ۳۲px با حاشیه و پس‌زمینه‌ی کم‌رنگ.
+                Box(
+                    Modifier
+                        .size(29.dp)
+                        .background(PetroColors.TextDim.copy(alpha = 0.08f), CircleShape)
+                        .border(1.5.dp, PetroColors.Border, CircleShape)
                         .clickable {
                             showHistory = true
                             historyLoading = true
@@ -242,11 +259,19 @@ private fun ExerciseCard(ex: ExerciseUi, api: ApiService, navigator: Navigator?,
                         },
                     contentAlignment = Alignment.Center,
                 ) { TablerIcon("history", tint = PetroColors.TextDim, size = 16.dp) }
-                Box(
-                    Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(PetroColors.Red.copy(alpha = 0.18f))
-                        .clickable { navigator?.selectTab("injuries") },
-                    contentAlignment = Alignment.Center,
-                ) { TablerIcon("alert-triangle", tint = PetroColors.Red, size = 16.dp) }
+                if (muscles.isNotEmpty()) MuscleTag(muscles.joinToString(" • "))
+                if (item.isWarmup) WarmupBadge()
+                Text(
+                    titleText,
+                    color = if (allDone) PetroColors.TextMute else PetroColors.Text,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Right,
+                    textDecoration = if (allDone) TextDecoration.LineThrough else null,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
