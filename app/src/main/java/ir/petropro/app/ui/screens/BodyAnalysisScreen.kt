@@ -17,14 +17,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,7 +39,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,6 +46,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.petropro.app.core.BA_ACTIVITY_LEVELS
+import ir.petropro.app.core.REQ_DEFAULT_AGE
+import ir.petropro.app.core.REQ_DEFAULT_HEIGHT
+import ir.petropro.app.core.REQ_DEFAULT_HIP
+import ir.petropro.app.core.REQ_DEFAULT_NECK
+import ir.petropro.app.core.REQ_DEFAULT_WAIST
+import ir.petropro.app.core.REQ_DEFAULT_WEIGHT
 import ir.petropro.app.core.BA_GOAL_TYPES
 import ir.petropro.app.core.BaRing
 import ir.petropro.app.core.Formatters
@@ -74,6 +76,10 @@ import ir.petropro.app.ui.Navigator
 import ir.petropro.app.ui.SuggestViewModel
 import ir.petropro.app.ui.ViewModelFactory
 import ir.petropro.app.ui.components.AssetImage
+import ir.petropro.app.ui.components.BA_PX_IMAGE_HEIGHT
+import ir.petropro.app.ui.components.BaBtCard
+import ir.petropro.app.ui.components.ReqLabel
+import ir.petropro.app.ui.components.ReqStepper
 import ir.petropro.app.ui.components.AthletePicker
 import ir.petropro.app.ui.components.EmptyState
 import ir.petropro.app.ui.components.LimeButton
@@ -83,7 +89,6 @@ import ir.petropro.app.ui.components.ReadinessTrendCard
 import ir.petropro.app.ui.components.SecondaryButton
 import ir.petropro.app.ui.components.SectionTitle
 import ir.petropro.app.ui.components.TablerIcon
-import ir.petropro.app.ui.components.petroFieldColors
 import ir.petropro.app.ui.theme.PetroColors
 import kotlinx.coroutines.launch
 
@@ -432,15 +437,15 @@ private fun BodyAnalysisForm(
     onSuccess: () -> Unit,
 ) {
     var gender by remember { mutableStateOf(initial?.gender ?: "male") }
-    var age by remember { mutableStateOf(initial?.age?.toString() ?: "") }
-    var height by remember { mutableStateOf(initial?.heightCm?.let { Formatters.weight(it) } ?: "") }
-    var weight by remember { mutableStateOf(initial?.weightKg?.let { Formatters.weight(it) } ?: "") }
+    var age by remember { mutableStateOf(initial?.age?.toString() ?: REQ_DEFAULT_AGE.toString()) }
+    var height by remember { mutableStateOf(initial?.heightCm?.let { Formatters.weight(it) } ?: Formatters.weight(REQ_DEFAULT_HEIGHT)) }
+    var weight by remember { mutableStateOf(initial?.weightKg?.let { Formatters.weight(it) } ?: Formatters.weight(REQ_DEFAULT_WEIGHT)) }
     var bodyType by remember { mutableStateOf(initial?.bodyTypeId ?: "") }
     var activity by remember { mutableStateOf(initial?.activityLevel ?: "moderate") }
     var goal by remember { mutableStateOf(initial?.goalType ?: "maintain") }
-    var waist by remember { mutableStateOf(initial?.waistCm?.let { Formatters.weight(it) } ?: "") }
-    var neck by remember { mutableStateOf(initial?.neckCm?.let { Formatters.weight(it) } ?: "") }
-    var hip by remember { mutableStateOf(initial?.hipCm?.let { Formatters.weight(it) } ?: "") }
+    var waist by remember { mutableStateOf(initial?.waistCm?.let { Formatters.weight(it) } ?: Formatters.weight(REQ_DEFAULT_WAIST)) }
+    var neck by remember { mutableStateOf(initial?.neckCm?.let { Formatters.weight(it) } ?: Formatters.weight(REQ_DEFAULT_NECK)) }
+    var hip by remember { mutableStateOf(initial?.hipCm?.let { Formatters.weight(it) } ?: Formatters.weight(REQ_DEFAULT_HIP)) }
     var equipment by remember { mutableStateOf(initial?.equipment?.toSet() ?: emptySet()) }
     var sessionTime by remember { mutableStateOf(initial?.sessionTime ?: "") }
     var needsCorrective by remember { mutableStateOf(false) }
@@ -480,31 +485,28 @@ private fun BodyAnalysisForm(
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumField("سن (سال)", age, Modifier.weight(1f)) { age = it }
-                NumField("قد (cm)", height, Modifier.weight(1f)) { height = it }
-                NumField("وزن (kg)", weight, Modifier.weight(1f)) { weight = it }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ReqLabel("cake", "سن")
+                    ReqStepper(age.toDoubleOrNull() ?: REQ_DEFAULT_AGE.toDouble(), step = 1.0, min = 8.0, max = 100.0) { age = it.toInt().toString() }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ReqLabel("ruler-2", "قد (سانتی‌متر)")
+                    ReqStepper(Formatters.normalizeDigits(height).toDoubleOrNull() ?: REQ_DEFAULT_HEIGHT, step = 1.0, min = 100.0, max = 250.0) { height = Formatters.weight(it) }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ReqLabel("weight", "وزن (کیلوگرم)")
+                    ReqStepper(Formatters.normalizeDigits(weight).toDoubleOrNull() ?: REQ_DEFAULT_WEIGHT, step = 1.0, min = 30.0, max = 300.0) { weight = Formatters.weight(it) }
+                }
             }
         }
         item {
             Text("فرم بدن", color = PetroColors.Text, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for ((key, label) in BODY_TYPES) {
                     val id = "${gender}_$key"
                     val selected = bodyType == id
-                    Column(
-                        Modifier.width(86.dp).clip(RoundedCornerShape(12.dp))
-                            .background(if (selected) PetroColors.Brand.copy(alpha = 0.2f) else PetroColors.Panel2)
-                            .border(1.dp, if (selected) PetroColors.Lime else PetroColors.Border, RoundedCornerShape(12.dp))
-                            .clickable { bodyType = if (selected) "" else id }
-                            .padding(6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        AssetImage(
-                            "/static/body-types/$gender/$key.webp",
-                            Modifier.size(74.dp, 92.dp),
-                            fallback = { Box(Modifier.size(74.dp, 92.dp), contentAlignment = Alignment.Center) { TablerIcon("user", tint = PetroColors.TextMute, size = 32.dp) } },
-                        )
-                        Text(label, fontSize = 12.sp, color = PetroColors.Text, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+                    BaBtCard("/static/body-types/$gender/$key.webp", label, selected) {
+                        bodyType = if (selected) "" else id
                     }
                 }
             }
@@ -524,9 +526,18 @@ private fun BodyAnalysisForm(
         item {
             Text("اندازه‌گیری‌ها (برای روش Navy؛ اختیاری)", color = PetroColors.Text, fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumField("دور کمر (cm)", waist, Modifier.weight(1f)) { waist = it }
-                NumField("دور گردن (cm)", neck, Modifier.weight(1f)) { neck = it }
-                if (gender == "female") NumField("دور باسن (cm)", hip, Modifier.weight(1f)) { hip = it }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ReqLabel("ruler", "دور کمر (سانتی‌متر)")
+                    ReqStepper(Formatters.normalizeDigits(waist).toDoubleOrNull() ?: REQ_DEFAULT_WAIST, step = 1.0, min = 0.0, max = 200.0) { waist = Formatters.weight(it) }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ReqLabel("ruler", "دور گردن (سانتی‌متر)")
+                    ReqStepper(Formatters.normalizeDigits(neck).toDoubleOrNull() ?: REQ_DEFAULT_NECK, step = 1.0, min = 0.0, max = 80.0) { neck = Formatters.weight(it) }
+                }
+                if (gender == "female") Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ReqLabel("ruler", "دور باسن (سانتی‌متر)")
+                    ReqStepper(Formatters.normalizeDigits(hip).toDoubleOrNull() ?: REQ_DEFAULT_HIP, step = 1.0, min = 0.0, max = 200.0) { hip = Formatters.weight(it) }
+                }
             }
         }
         item {
@@ -555,23 +566,11 @@ private fun BodyAnalysisForm(
         if (needsCorrective) {
             item {
                 Text("مشکلات قامتی (یک یا چند مورد را انتخاب کنید)", color = PetroColors.Text, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     for ((id, file, label) in POSTURE_PROBLEMS) {
                         val selected = problems.contains(id)
-                        Column(
-                            Modifier.width(86.dp).clip(RoundedCornerShape(12.dp))
-                                .background(if (selected) PetroColors.Brand.copy(alpha = 0.2f) else PetroColors.Panel2)
-                                .border(1.dp, if (selected) PetroColors.Lime else PetroColors.Border, RoundedCornerShape(12.dp))
-                                .clickable { problems = if (selected) problems - id else problems + id }
-                                .padding(6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            AssetImage(
-                                "/static/posture-issues/$gender/$file.webp",
-                                Modifier.size(74.dp, 92.dp),
-                                fallback = { Box(Modifier.size(74.dp, 92.dp), contentAlignment = Alignment.Center) { TablerIcon("user", tint = PetroColors.TextMute, size = 32.dp) } },
-                            )
-                            Text(label, fontSize = 12.sp, color = PetroColors.Text, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+                        BaBtCard("/static/posture-issues/$gender/$file.webp", label, selected, imageHeight = BA_PX_IMAGE_HEIGHT) {
+                            problems = if (selected) problems - id else problems + id
                         }
                     }
                 }
@@ -666,15 +665,3 @@ private fun ChipOption(label: String, selected: Boolean, onClick: () -> Unit) {
     Pill(label, if (selected) PetroColors.Lime else PetroColors.TextMute, Modifier.clickable(onClick = onClick))
 }
 
-@Composable
-private fun NumField(label: String, value: String, modifier: Modifier, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { onChange(Formatters.normalizeDigits(it).filter { c -> c.isDigit() || c == '.' }) },
-        label = { Text(label) },
-        singleLine = true,
-        colors = petroFieldColors(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = modifier,
-    )
-}

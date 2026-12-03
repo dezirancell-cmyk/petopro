@@ -1,0 +1,87 @@
+package ir.petropro.app.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ir.petropro.app.core.Formatters
+import ir.petropro.app.core.reqStepperNext
+import ir.petropro.app.ui.theme.PetroColors
+
+/** برچسب فیلد فرم وب (.req-form label): 13.5px، آبی، بولد، با آیکون؛ ستاره‌ی قرمز برای فیلد اجباری. */
+@Composable
+fun ReqLabel(icon: String, text: String, required: Boolean = false) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+        TablerIcon(icon, tint = PetroColors.Brand, size = 16.dp)
+        Text(text, color = PetroColors.Brand, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+        if (required) Text("*", color = PetroColors.Red, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/**
+ * قدم‌زننده‌ی عددی وب (.req-number): دکمه‌های − و + به عرض 38dp و مقدارِ وسط
+ * (قابل‌تایپ، ارقام فارسی در نمایش و لاتین در ذخیره‌سازی، مثل reqNumStep).
+ * در فرم درخواست و فرم آنالیز بدن استفاده می‌شود.
+ */
+@Composable
+fun ReqStepper(value: Double, step: Double, min: Double, max: Double, onValueChange: (Double) -> Unit) {
+    fun display(v: Double): String = Formatters.fa(Formatters.weight(v))
+    var text by remember { mutableStateOf(display(value)) }
+    LaunchedEffect(value) {
+        val d = display(value)
+        if (d != text) text = d
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
+            .border(1.dp, PetroColors.Border, RoundedCornerShape(9.dp))
+            .background(PetroColors.Panel2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.width(38.dp).fillMaxHeight().clickable { onValueChange(reqStepperNext(value, -1, step, min, max)) },
+            contentAlignment = Alignment.Center,
+        ) { Text("−", color = PetroColors.TextDim, fontSize = 18.sp) }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(PetroColors.Border))
+        BasicTextField(
+            value = text,
+            onValueChange = { raw ->
+                val normalized = Formatters.normalizeDigits(raw).filter { it.isDigit() || it == '.' }
+                text = Formatters.fa(normalized)
+                normalized.toDoubleOrNull()?.let { onValueChange(minOf(max, maxOf(min, it))) }
+            },
+            textStyle = TextStyle(color = PetroColors.Text, fontSize = 14.sp, textAlign = TextAlign.Center),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.weight(1f).padding(vertical = 9.dp),
+        )
+        Box(Modifier.width(1.dp).fillMaxHeight().background(PetroColors.Border))
+        Box(
+            Modifier.width(38.dp).fillMaxHeight().clickable { onValueChange(reqStepperNext(value, 1, step, min, max)) },
+            contentAlignment = Alignment.Center,
+        ) { Text("+", color = PetroColors.TextDim, fontSize = 18.sp) }
+    }
+}

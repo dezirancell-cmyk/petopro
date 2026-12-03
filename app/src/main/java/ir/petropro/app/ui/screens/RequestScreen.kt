@@ -21,9 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -45,7 +42,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,7 +62,6 @@ import ir.petropro.app.core.injuryRowDate
 import ir.petropro.app.core.reqActivityLevel
 import ir.petropro.app.core.reqGoalType
 import ir.petropro.app.core.reqLimitationsToggle
-import ir.petropro.app.core.reqStepperNext
 import ir.petropro.app.core.programRequestSummaryText
 import ir.petropro.app.domain.RoleTabs
 import ir.petropro.app.network.CorrectivePicksRequest
@@ -80,7 +75,10 @@ import ir.petropro.app.ui.BodyAnalysisViewModel
 import ir.petropro.app.ui.Navigator
 import ir.petropro.app.ui.SuggestViewModel
 import ir.petropro.app.ui.ViewModelFactory
-import ir.petropro.app.ui.components.AssetImage
+import ir.petropro.app.ui.components.BaBtCard
+import ir.petropro.app.ui.components.BA_PX_IMAGE_HEIGHT
+import ir.petropro.app.ui.components.ReqLabel
+import ir.petropro.app.ui.components.ReqStepper
 import ir.petropro.app.ui.components.EmptyState
 import ir.petropro.app.ui.components.PetroCard
 import ir.petropro.app.ui.components.SelectField
@@ -460,7 +458,7 @@ private fun AthleteRequestForm(
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     for ((id, file, label) in POSTURE_PROBLEMS) {
                                         val g = if (gender == "female") "female" else "male"
-                                        BaBtCard("/static/posture-issues/$g/$file.webp", label, problems.contains(id)) {
+                                        BaBtCard("/static/posture-issues/$g/$file.webp", label, problems.contains(id), imageHeight = BA_PX_IMAGE_HEIGHT) {
                                             problems = if (problems.contains(id)) problems - id else problems + id
                                         }
                                     }
@@ -776,15 +774,6 @@ private fun DetailLine(label: String, value: String) {
     }
 }
 
-/** برچسب فیلد فرم وب (.req-form label): آبیِ برند، 13.5sp، درشت، با آیکون. */
-@Composable
-private fun ReqLabel(icon: String, text: String, required: Boolean = false) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        TablerIcon(icon, tint = PetroColors.Brand, size = 16.dp)
-        Text(text, color = PetroColors.Brand, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
-        if (required) Text("*", color = PetroColors.Red, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
-    }
-}
 
 /** گزینه‌ی نوع درخواست وب (.req-type-btn): کاشی بزرگ با آیکون 38dp؛ انتخاب‌شده گرادیانی است. */
 @Composable
@@ -833,48 +822,6 @@ private fun ReqGenderOpt(label: String, selected: Boolean, modifier: Modifier, o
     }
 }
 
-/**
- * قدم‌زننده‌ی عددی وب (.req-number): دکمه‌های − و + به عرض 38dp و مقدارِ وسط
- * (قابل‌تایپ، ارقام فارسی در نمایش و لاتین در ذخیره‌سازی، مثل reqNumStep).
- */
-@Composable
-private fun ReqStepper(value: Double, step: Double, min: Double, max: Double, onValueChange: (Double) -> Unit) {
-    fun display(v: Double): String = Formatters.fa(Formatters.weight(v))
-    var text by remember { mutableStateOf(display(value)) }
-    LaunchedEffect(value) {
-        val d = display(value)
-        if (d != text) text = d
-    }
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
-            .border(1.dp, PetroColors.Border, RoundedCornerShape(9.dp))
-            .background(PetroColors.Panel2),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.width(38.dp).fillMaxHeight().clickable { onValueChange(reqStepperNext(value, -1, step, min, max)) },
-            contentAlignment = Alignment.Center,
-        ) { Text("−", color = PetroColors.TextDim, fontSize = 18.sp) }
-        Box(Modifier.width(1.dp).fillMaxHeight().background(PetroColors.Border))
-        BasicTextField(
-            value = text,
-            onValueChange = { raw ->
-                val normalized = Formatters.normalizeDigits(raw).filter { it.isDigit() || it == '.' }
-                text = Formatters.fa(normalized)
-                normalized.toDoubleOrNull()?.let { onValueChange(minOf(max, maxOf(min, it))) }
-            },
-            textStyle = TextStyle(color = PetroColors.Text, fontSize = 14.sp, textAlign = TextAlign.Center),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            singleLine = true,
-            modifier = Modifier.weight(1f).padding(vertical = 9.dp),
-        )
-        Box(Modifier.width(1.dp).fillMaxHeight().background(PetroColors.Border))
-        Box(
-            Modifier.width(38.dp).fillMaxHeight().clickable { onValueChange(reqStepperNext(value, 1, step, min, max)) },
-            contentAlignment = Alignment.Center,
-        ) { Text("+", color = PetroColors.TextDim, fontSize = 18.sp) }
-    }
-}
 
 /** گروه چک‌باکس وب (.req-check-group): شبکه‌ی ۲ ستونه از کارت‌های چک‌باکس. */
 @Composable
@@ -944,40 +891,6 @@ private fun ReqOtherField(value: String, placeholder: String, onChange: (String)
     )
 }
 
-/**
- * کارت اسلایدر تصویری وب (.ba-bt-card): عرض 130dp و تصویر 205dp (موبایل)؛
- * انتخاب‌شده حاشیه‌ی آبیِ 2dp و نشان تیک دارد. برای عضلات هدف، فرم بدن و مشکلات قامتی.
- */
-@Composable
-private fun BaBtCard(imagePath: String, label: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.width(130.dp).clip(RoundedCornerShape(12.dp))
-            .border(2.dp, if (selected) PetroColors.Brand2 else PetroColors.Border, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick),
-    ) {
-        Column {
-            Box(Modifier.fillMaxWidth().height(205.dp), contentAlignment = Alignment.Center) {
-                AssetImage(
-                    imagePath,
-                    Modifier.fillMaxSize(),
-                    fallback = { TablerIcon("anatomy", tint = PetroColors.TextMute, size = 34.dp) },
-                )
-            }
-            Text(
-                label, fontSize = 12.5.sp, color = PetroColors.Text, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 8.dp),
-                maxLines = 2, minLines = 2,
-            )
-        }
-        if (selected) {
-            Box(
-                Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(CircleShape)
-                    .background(PetroColors.Brand2),
-                contentAlignment = Alignment.Center,
-            ) { TablerIcon("check", tint = Color.White, size = 12.dp) }
-        }
-    }
-}
 
 /** جدول تاریخچه‌ی وب (reqHistory): تاریخ میلادی خام / هدف / سابقه / روز در هفته / وضعیت. */
 @Composable
