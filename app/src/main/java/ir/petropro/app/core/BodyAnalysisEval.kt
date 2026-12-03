@@ -59,14 +59,21 @@ fun bodyTypeLabel(bodyTypeId: String?): String? = when (bodyTypeId?.removePrefix
     else -> null
 }
 
-/** برچسب مسیر پیشنهادی: BA_PATH_LABELS */
+/** برچسب مسیر پیشنهادی: BA_PATH_LABELS (با همان ایموجی‌های وب) */
 fun pathLabel(path: String?): String = when (path) {
-    "fat_loss" -> "کاهش چربی (Fat Loss)"
-    "muscle_gain" -> "افزایش عضله (Muscle Gain)"
-    "recomposition" -> "ریکامپوزیشن بدن"
-    "maintenance" -> "حفظ وضعیت فعلی"
+    "fat_loss" -> "🔥 کاهش چربی (Fat Loss)"
+    "muscle_gain" -> "💪 افزایش عضله (Muscle Gain)"
+    "recomposition" -> "🔄 ریکامپوزیشن بدن"
+    "maintenance" -> "⚖️ حفظ وضعیت فعلی"
     else -> path ?: "—"
 }
+
+/**
+ * عکسِ نتیجه‌ی آنالیز وب (baAnalysisResultCore): اولویت با عکسی است که خودِ کاربر
+ * آپلود کرده (photo_path)؛ اگر نباشد، تصویرِ نمونه‌ی فرمِ بدنِ انتخابی.
+ */
+fun baPhotoSource(photoPath: String?, gender: String?, bodyTypeId: String?): String? =
+    photoPath?.takeIf { it.isNotBlank() } ?: bodyTypeImagePath(gender, bodyTypeId)
 
 /** عدد لاتین وب برای حلقه‌ها (baRingTile مقدار را خام می‌گیرد): ۲ رقم اعشارِ بریده‌شده */
 private fun rawNum(value: Double, digits: Int): String {

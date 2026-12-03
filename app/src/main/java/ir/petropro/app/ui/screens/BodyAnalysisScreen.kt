@@ -8,16 +8,17 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -36,11 +37,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,9 +56,7 @@ import ir.petropro.app.core.Formatters
 import ir.petropro.app.core.POSTURE_PROBLEMS
 import ir.petropro.app.core.baHistoryValue
 import ir.petropro.app.core.baHistoryVisible
-import ir.petropro.app.core.bodyFatMethodLabel
-import ir.petropro.app.core.bodyTypeImagePath
-import ir.petropro.app.core.bodyTypeLabel
+import ir.petropro.app.core.baPhotoSource
 import ir.petropro.app.core.evalBmi
 import ir.petropro.app.core.evalBodyFat
 import ir.petropro.app.core.evalIdealWeight
@@ -76,7 +77,6 @@ import ir.petropro.app.ui.components.AssetImage
 import ir.petropro.app.ui.components.AthletePicker
 import ir.petropro.app.ui.components.EmptyState
 import ir.petropro.app.ui.components.LimeButton
-import ir.petropro.app.ui.components.PetroCard
 import ir.petropro.app.ui.components.Pill
 import ir.petropro.app.ui.components.PrimaryButton
 import ir.petropro.app.ui.components.ReadinessTrendCard
@@ -173,20 +173,6 @@ fun BodyAnalysisScreen(factory: ViewModelFactory, navigator: Navigator, role: St
         contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 110.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                SectionTitle("آنالیز بدن")
-                SecondaryButton(
-                    "تازه‌سازی",
-                    onClick = {
-                        if (viewingOther) {
-                            vm.loadAthlete(null)
-                            vm.loadAthlete(selectedAthleteId)
-                        } else vm.refresh()
-                    },
-                )
-            }
-        }
         if (showAthletePicker && (role == RoleTabs.COACH || role == RoleTabs.ADMIN)) {
             item {
                 AthletePicker(
@@ -203,56 +189,85 @@ fun BodyAnalysisScreen(factory: ViewModelFactory, navigator: Navigator, role: St
         if (justSaved) {
             item { Text("آنالیز جدید ثبت و ذخیره شد.", color = PetroColors.Green, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
         }
+        // دکمه‌ی «+ برنامه جدید» بالای صفحه وب (.myprogram-action-row.ba-top-action-row):
+        // همیشه بالای صفحه است و فرم آنالیز بدن (جدید) را باز می‌کند.
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                LimeButton(
+                    "برنامه جدید", icon = "plus",
+                    fontSize = 12.5.sp,
+                    contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
+                    onClick = { editSource = null; showForm = true },
+                )
+            }
+        }
         if (!displayUi.loaded) {
             item { EmptyState("در حال دریافت آنالیز بدن…") }
             return@LazyColumn
         }
         val latest = displayUi.latest
         if (latest == null) {
-            item {
-                EmptyState(
-                    if (viewingOther) "هنوز آنالیزی برای $viewedName ثبت نشده است."
-                    else "هنوز آنالیزی برای شما ثبت نشده است. با دکمه‌ی زیر اولین آنالیز بدن را ثبت کنید؛ محاسبه (BMI، درصد چربی، کالری و مسیر پیشنهادی) سمت سرور انجام می‌شود.",
-                )
-            }
+            // حالت خالی وب: «هنوز آنالیز بدنی ثبت نشده است.»
+            item { EmptyState("هنوز آنالیز بدنی ثبت نشده است.") }
         } else {
-            item { LatestAnalysisCard(latest) }
+            item { BodyAnalysisResult(latest) }
+            // ردیف دکمه‌های وب (myprogram-action-row): ویرایش + [پیشنهاد برنامه، فقط
+            // غیرورزشکار] + حرکات اصلاحی؛ همه .btn-sm و در سمت چپ (flex-end در RTL).
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LimeButton("ویرایش آنالیز بدن", modifier = Modifier.weight(1f), onClick = { editSource = latest; showForm = true })
-                    SecondaryButton("درخواست برنامه", modifier = Modifier.weight(1f), onClick = { navigator.selectTab("requests") })
-                }
-            }
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    LimeButton(
+                        "ویرایش آنالیز بدن", icon = "edit",
+                        fontSize = 12.5.sp,
+                        contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
+                        onClick = { editSource = latest; showForm = true },
+                    )
                     if (role != RoleTabs.ATHLETE) {
-                        LimeButton("پیشنهاد برنامه تمرینی و غذایی", modifier = Modifier.weight(1f), onClick = { showSuggest = true })
+                        SecondaryButton(
+                            "پیشنهاد برنامه تمرینی و غذایی",
+                            fontSize = 12.5.sp,
+                            contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
+                            onClick = { showSuggest = true },
+                        )
                     }
-                    SecondaryButton("پیشنهاد حرکات اصلاحی", modifier = Modifier.weight(1f), onClick = { showCorrectiveForm = true })
+                    SecondaryButton(
+                        "پیشنهاد حرکات اصلاحی",
+                        fontSize = 12.5.sp,
+                        contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
+                        onClick = { showCorrectiveForm = true },
+                    )
                 }
             }
-        }
-        item {
-            LimeButton("+ برنامه جدید (ثبت آنالیز)", modifier = Modifier.fillMaxWidth(), onClick = { editSource = null; showForm = true })
         }
         if (displayUi.history.isNotEmpty() && baHistoryVisible(displayUi.history.size)) {
-            item { SectionTitle("تاریخچه‌ی آنالیز") }
-            items(displayUi.history, key = { it.id }) { h ->
-                PetroCard {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        // ردیف تاریخچه‌ی وب: تاریخِ خامِ میلادی + «N kg · N٪ چربی» در یک ردیف
-                        Text(
-                            "${injuryRowDate(h.createdAt ?: "")} — ${baHistoryValue(h.weightKg, h.bodyFatPercent)}",
-                            color = PetroColors.Text, fontSize = 14.sp,
-                        )
-                        if (role == RoleTabs.ADMIN) {
-                            TextButton(onClick = { deleteTarget = h }) { Text("حذف", color = PetroColors.Red) }
+            item { BaSectionTitle("history", "تاریخچه‌ی آنالیزها") }
+            item {
+                // کارت تاریخچه‌ی وب (.ba-card): یک کارت با همه‌ی ردیف‌ها و جداکننده.
+                Box(
+                    Modifier.fillMaxWidth()
+                        .background(PetroColors.Panel2, RoundedCornerShape(9.dp))
+                        .border(1.dp, PetroColors.Border, RoundedCornerShape(9.dp))
+                        .padding(16.dp),
+                ) {
+                    Column {
+                        displayUi.history.forEachIndexed { index, h ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                // ردیف تاریخچه‌ی وب: تاریخِ خامِ میلادی + «N kg · N٪ چربی» در یک ردیف
+                                Text(
+                                    "${injuryRowDate(h.createdAt ?: "")} — ${baHistoryValue(h.weightKg, h.bodyFatPercent)}",
+                                    color = PetroColors.Text, fontSize = 14.sp,
+                                )
+                                if (role == RoleTabs.ADMIN) {
+                                    TextButton(onClick = { deleteTarget = h }) { Text("حذف", color = PetroColors.Red) }
+                                }
+                            }
+                            if (index < displayUi.history.size - 1) {
+                                Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(1.dp).background(PetroColors.Border))
+                            }
                         }
                     }
                 }
             }
         }
-        displayUi.fetchedAt?.let { item { Text("آخرین به‌روزرسانی: ${Formatters.jalaliDateTime(it)}", color = PetroColors.TextMute, fontSize = 12.sp) } }
     }
 
     deleteTarget?.let { target ->
@@ -273,72 +288,128 @@ fun BodyAnalysisScreen(factory: ViewModelFactory, navigator: Navigator, role: St
 }
 
 @Composable
-private fun LatestAnalysisCard(a: BodyAnalysisDto) {
-    PetroCard {
+/** عنوان بخشِ h3 وب در صفحه‌ی آنالیز بدن (با آیکون مربوطه؛ h3 وب قانون خاصی ندارد و اندازه‌ی پیش‌فرض مرورگر ≈ 18px است). */
+@Composable
+private fun BaSectionTitle(icon: String, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TablerIcon(icon, tint = PetroColors.Text, size = 18.dp)
+        Text(text, color = PetroColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/**
+ * نتیجه‌ی آنالیز وب (baAnalysisResultCore در app_js.js:8348) — در صفحه‌ی «آنالیز بدن»
+ * و در بخش آنالیزِ فرم «درخواست برنامه» (نتیجه‌ی «محاسبه و نمایش آنالیز بدن») استفاده می‌شود.
+ */
+@Composable
+fun BodyAnalysisResult(a: BodyAnalysisDto) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (a.safetyStatus == "needs_review") {
-            Text(
-                "برخی مقادیر خارج از محدوده‌ی معمول است؛ پیشنهاد می‌شود قبل از شروع برنامه‌ی تهاجمی، با مربی/پزشک مشورت شود.",
-                color = PetroColors.Red, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-            )
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(Color(0xFFFFB400).copy(alpha = 0.12f), RoundedCornerShape(9.dp))
+                    .border(1.dp, Color(0xFFFFB400).copy(alpha = 0.4f), RoundedCornerShape(9.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TablerIcon("alert-triangle", tint = PetroColors.Text, size = 18.dp)
+                Text(
+                    "برخی مقادیر خارج از محدوده‌ی معمول است؛ پیشنهاد می‌شود قبل از شروع برنامه‌ی تهاجمی، با مربی/پزشک مشورت شود.",
+                    color = PetroColors.Text, fontSize = 12.5.sp,
+                )
+            }
         }
-        Text("آنالیز بدن شما", fontWeight = FontWeight.Bold, color = PetroColors.Text, fontSize = 16.sp)
-        a.createdAt?.let { Text(Formatters.isoToJalali(it), color = PetroColors.TextDim, fontSize = 13.sp) }
+        BaSectionTitle("scan", "آنالیز بدن شما")
         val rings = listOfNotNull(
             evalBmi(a.bmi), evalBodyFat(a.bodyFatPercent, a.gender),
             evalIdealWeight(a.weightKg, a.idealWeightMinKg, a.idealWeightMaxKg),
             evalTdee(a.tdee), evalRmr(a.bmr),
         )
-        // چیدمان وب: عکس فرم بدن سمت راست، ۵ حلقه به‌صورت ستون عمودی سمت چپ
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val img = bodyTypeImagePath(a.gender, a.bodyTypeId)
-            AssetImage(
-                img,
-                Modifier.weight(1f).aspectRatio(0.72f).clip(RoundedCornerShape(12.dp)).background(Color(0xFF0C1120)),
-                fallback = {
-                    Box(Modifier.weight(1f).aspectRatio(0.72f), contentAlignment = Alignment.Center) {
-                        TablerIcon("user", tint = PetroColors.TextMute, size = 48.dp)
-                    }
-                },
-            )
+        // ردیف وب (.ba-photo-ring-row): عکس ۵۵٪ + ستون حلقه‌ها؛ ارتفاع عکس برابر ستون حلقه‌هاست.
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            val img = baPhotoSource(a.photoPath, a.gender, a.bodyTypeId)
+            Box(
+                Modifier.weight(1.22f).fillMaxHeight().clip(RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                AssetImage(
+                    img,
+                    Modifier.fillMaxSize(),
+                    fallback = { TablerIcon("user", tint = PetroColors.TextMute, size = 48.dp) },
+                )
+            }
             if (rings.isNotEmpty()) {
                 Column(
-                    Modifier.weight(0.85f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    for (ring in rings) DonutRing(ring, size = 84.dp)
+                    for (ring in rings) BaRingTile(ring)
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        // راهنمای رنگ حلقه‌ها وب (.ba-ring-legend): نرمال / اضافه / کسری.
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             LegendDot(Color(0xFF3B82F6), "نرمال")
-            LegendDot(Color(0xFFEF4444), "بالاتر از حد نرمال")
-            LegendDot(Color(0xFFF5B301), "کمتر از حد نرمال")
+            LegendDot(Color(0xFFEF4444), "اضافه")
+            LegendDot(Color(0xFFF5B301), "کسری")
         }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            DetailRow("سن", a.age?.let { Formatters.fa(it.toString()) + " سال" })
-            DetailRow("قد", a.heightCm?.let { Formatters.faNum(it, 1) + " cm" })
-            DetailRow("وزن", a.weightKg?.let { Formatters.faNum(it, 1) + " kg" })
-            bodyTypeLabel(a.bodyTypeId)?.let { DetailRow("فرم بدن", it) }
-            a.bodyFatMethod?.let { DetailRow("روش چربی", bodyFatMethodLabel(it)) }
-        }
-        if (a.recommendedPath != null) {
+        BaSectionTitle("route", "مسیر پیشنهادی")
+        Box(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(9.dp))
+                .background(Brush.horizontalGradient(listOf(PetroColors.Brand, PetroColors.Brand2)))
+                .padding(16.dp),
+        ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("مسیر پیشنهادی", fontWeight = FontWeight.Bold, color = PetroColors.Text, fontSize = 15.sp)
-                Pill(pathLabel(a.recommendedPath), PetroColors.Brand)
-                a.recommendationReason?.let { Text(it, color = PetroColors.TextDim, fontSize = 13.sp) }
+                Text(pathLabel(a.recommendedPath), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                a.recommendationReason?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
+                }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            DetailRow("توده‌ی چربی", a.fatMassKg?.let { Formatters.faNum(it, 1) + " kg" })
-            DetailRow("توده‌ی بدون چربی", a.estimatedLeanMassKg?.let { Formatters.faNum(it, 1) + " kg" })
-            DetailRow("وزن هدف", (a.computedTargetWeightKg ?: a.targetWeightKg)?.let { Formatters.faNum(it, 1) + " kg" })
-            DetailRow("آب روزانه", a.dailyWaterLiters?.let { Formatters.faNum(it, 1) + " لیتر" })
-            DetailRow("دور کمر", a.waistCm?.let { Formatters.faNum(it, 1) + " cm" })
-            DetailRow("دور گردن", a.neckCm?.let { Formatters.faNum(it, 1) + " cm" })
-            if (a.gender == "female") DetailRow("دور باسن", a.hipCm?.let { Formatters.faNum(it, 1) + " cm" })
-            a.goalType?.let { DetailRow("هدف", BA_GOAL_TYPES.firstOrNull { g -> g.first == it }?.second) }
-            a.activityLevel?.let { DetailRow("فعالیت", BA_ACTIVITY_LEVELS.firstOrNull { g -> g.first == it }?.second) }
+    }
+}
+
+/** کارت حلقه‌ای وب (.ba-ring-tile): رینگ سمت راست + اطلاعات سمت چپ. */
+@Composable
+private fun BaRingTile(ring: BaRing) {
+    Row(
+        Modifier.fillMaxWidth()
+            .background(PetroColors.Panel, RoundedCornerShape(12.dp))
+            .border(1.dp, PetroColors.Border, RoundedCornerShape(12.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        BaRingCircle(ring)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(ring.label, color = PetroColors.TextDim, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(ring.statusLabel, color = ring.status.color, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            ring.subText?.let { Text(it, color = PetroColors.TextMute, fontSize = 9.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+    }
+}
+
+/** حلقه‌ی وب (baRingSvg: ‏۹۶ واحد با ضخامت ۱۰)؛ در کارتِ موبایل ‏54.72dp‏ نشان داده می‌شود. */
+@Composable
+private fun BaRingCircle(ring: BaRing, size: Dp = 54.72.dp) {
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = size.toPx() * 10f / 96f
+            drawArc(Color(0xFF2A3550), -90f, 360f, false, style = Stroke(stroke))
+            if (ring.pct > 0f) drawArc(ring.status.color, -90f, 3.6f * ring.pct, false, style = Stroke(stroke, cap = StrokeCap.Round))
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(ring.valueText, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = PetroColors.Text, maxLines = 1)
+            if (ring.unit.isNotBlank()) Text(ring.unit, fontSize = 8.5.sp, color = PetroColors.TextMute, maxLines = 1)
         }
     }
 }
@@ -346,42 +417,8 @@ private fun LatestAnalysisCard(a: BodyAnalysisDto) {
 @Composable
 private fun LegendDot(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(color))
-        Text(label, color = PetroColors.TextDim, fontSize = 11.sp)
-    }
-}
-
-@Composable
-private fun DetailRow(label: String, value: String?) {
-    if (value == null) return
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = PetroColors.TextDim, fontSize = 13.sp)
-        Text(value, color = PetroColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-/** حلقه‌ی ۹۶ پیکسلی وب (baRingSvg) با Compose Canvas؛ در چیدمان عمودی کارت آنالیز کوچک‌تر می‌شود */
-@Composable
-private fun DonutRing(ring: BaRing, size: Dp = 96.dp) {
-    Column(
-        Modifier.width(size),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val stroke = 10.dp.toPx()
-                drawArc(Color(0xFF2A3550), -90f, 360f, false, style = Stroke(stroke))
-                if (ring.pct > 0f) drawArc(ring.status.color, -90f, 3.6f * ring.pct, false, style = Stroke(stroke, cap = StrokeCap.Round))
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(ring.valueText, fontSize = if (size < 96.dp) 15.sp else 17.sp, fontWeight = FontWeight.ExtraBold, color = PetroColors.Text)
-                if (ring.unit.isNotBlank()) Text(ring.unit, fontSize = 11.sp, color = PetroColors.TextDim)
-            }
-        }
-        Text(ring.label, fontSize = 12.sp, color = PetroColors.Text, fontWeight = FontWeight.SemiBold)
-        Text(ring.statusLabel, fontSize = 11.sp, color = ring.status.color)
-        ring.subText?.let { Text(it, fontSize = 10.sp, color = PetroColors.TextDim) }
+        Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(color))
+        Text(label, color = PetroColors.TextMute, fontSize = 11.5.sp)
     }
 }
 

@@ -481,6 +481,16 @@ class RequestsViewModel(private val c: AppContainer) : ViewModel() {
     fun refresh() {
         viewModelScope.launch { c.requests.refresh() }
     }
+
+    /** کاربر فعلی (از کش /api/me) — برای نمایش نام مربی و ارسال coach_id در درخواست. */
+    val meUser: StateFlow<ir.petropro.app.network.UserDto?> =
+        c.readCache.observe(CacheKeys.ME).map { e ->
+            parseCached(e?.json, ir.petropro.app.network.MeResponse.serializer())?.user
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun refreshMe() {
+        viewModelScope.launch { c.readCache.refreshOne(CacheKeys.ME) }
+    }
 }
 
 /** درخواست‌های برنامه‌ی غذایی (مربی/مدیر): زنده از GET /api/diet-requests، بدون کش (مثل وب) */

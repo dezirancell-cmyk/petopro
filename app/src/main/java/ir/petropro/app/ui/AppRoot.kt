@@ -153,7 +153,7 @@ fun AppRoot(container: AppContainer, routeFlow: StateFlow<String?>, onRouteConsu
                     "ai_coach" -> AiCoachScreen(container, factory)
                     "injuries" -> InjuryListScreen(container, role) { navigator.push(Screen.InjuryDetail(it)) }
                     "library" -> LibraryScreen(factory, role)
-                    "requests" -> RequestScreen(factory, role)
+                    "requests" -> RequestScreen(factory, navigator, role)
                     "athlete_analysis" -> BodyAnalysisScreen(factory, navigator, role, showAthletePicker = true)
                     "programs" -> ProgramsScreen(factory, role)
                     "nutrition" -> NutritionScreen(factory, role)

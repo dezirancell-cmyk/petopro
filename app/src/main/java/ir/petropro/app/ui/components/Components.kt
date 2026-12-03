@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,15 +70,16 @@ fun PetroCard(
 /** فیلد انتخاب (معادل select وب): فیلد فقط‌خواندنی + منوی کشویی. */
 @Composable
 fun SelectField(
-    label: String,
+    label: String = "",
     value: String,
     options: List<Pair<String, String>>,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    placeholder: String = "",
 ) {
     var expanded by remember { mutableStateOf(false) }
     Column(modifier) {
-        Text(label, color = PetroColors.TextDim, fontSize = 12.sp)
+        if (label.isNotBlank()) Text(label, color = PetroColors.TextDim, fontSize = 12.sp)
         Box {
             OutlinedTextField(
                 value = value,
@@ -86,6 +88,10 @@ fun SelectField(
                 readOnly = true,
                 singleLine = true,
                 colors = petroFieldColors(),
+                textStyle = TextStyle(color = PetroColors.Text, fontSize = 14.sp),
+                placeholder = if (placeholder.isBlank()) null else {
+                    { Text(placeholder, color = PetroColors.TextMute, fontSize = 14.sp) }
+                },
                 trailingIcon = { TablerIcon("chevron-down", tint = PetroColors.TextDim, size = 18.dp) },
             )
             // ناحیه‌ی لمسی روی فیلد که منو را باز می‌کند (فیلد فقط‌خواندنی است).
@@ -104,12 +110,25 @@ fun SelectField(
 
 /** دکمه‌ی اصلی: گرادیان آبی→بنفش مثل وب */
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: String? = null,
+    fontSize: TextUnit = 13.5.sp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+) {
     val brush: Brush = if (enabled) Brush.horizontalGradient(listOf(PetroColors.Brand, PetroColors.Brand2)) else SolidColor(PetroColors.Panel2)
     Box(
-        modifier.clip(smShape).background(brush).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier.clip(smShape).background(brush).clickable(enabled = enabled, onClick = onClick).padding(contentPadding),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = if (enabled) Color.White else PetroColors.TextMute, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp) }
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (icon != null) TablerIcon(icon, tint = if (enabled) Color.White else PetroColors.TextMute, size = 18.dp)
+            Text(text, color = if (enabled) Color.White else PetroColors.TextMute, fontWeight = FontWeight.SemiBold, fontSize = fontSize)
+        }
+    }
 }
 
 /** دکمه‌ی لیمویی وب («+ برنامه جدید»، «ثبت پیشرفت هفته»، «پیشنهاد بعدی» در پیشنهاد) */
@@ -168,19 +187,28 @@ fun YellowGradientButton(text: String, onClick: () -> Unit, modifier: Modifier =
 
 /** معادل .btn در وب — با آیکون اختیاری (مثل دکمه‌ی ثبت‌نام صفحه‌ی ورود وب) */
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: String? = null) {
+fun SecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: String? = null,
+    fontSize: TextUnit = 13.5.sp,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+) {
     OutlinedButton(
         onClick = onClick, enabled = enabled, modifier = modifier, shape = smShape,
         border = BorderStroke(1.dp, PetroColors.Border),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = PetroColors.Panel2, contentColor = PetroColors.Text),
+        contentPadding = contentPadding,
     ) {
         if (icon != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TablerIcon(icon, tint = PetroColors.Text, size = 18.dp)
-                Text(text, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                Text(text, fontWeight = FontWeight.SemiBold, fontSize = fontSize)
             }
         } else {
-            Text(text, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+            Text(text, fontWeight = FontWeight.SemiBold, fontSize = fontSize)
         }
     }
 }
