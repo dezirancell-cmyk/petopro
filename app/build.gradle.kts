@@ -13,8 +13,8 @@ android {
         applicationId = "ir.petropro.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 49
-        versionName = "0.13.41"
+        versionCode = 50
+        versionName = "0.13.42"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         val defaultServer = providers.gradleProperty("petropro.defaultServerUrl").getOrElse("")

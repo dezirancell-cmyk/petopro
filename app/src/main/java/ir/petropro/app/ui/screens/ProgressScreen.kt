@@ -71,6 +71,7 @@ import ir.petropro.app.ui.components.Bar
 import ir.petropro.app.ui.components.BarChart
 import ir.petropro.app.ui.components.EmptyState
 import ir.petropro.app.ui.components.MuscleHeatmapCard
+import ir.petropro.app.ui.components.PeriodToggleButton
 import ir.petropro.app.ui.components.PetroCard
 import ir.petropro.app.ui.components.PrimaryButton
 import ir.petropro.app.ui.components.SecondaryButton
@@ -249,8 +250,7 @@ fun ProgressScreen(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (r in listOf(7, 28, 90)) {
-                            if (r == range) PrimaryButton(RANGE_LABELS[r] ?: "", onClick = { range = r }, modifier = Modifier.weight(1f))
-                            else SecondaryButton(RANGE_LABELS[r] ?: "", onClick = { range = r }, modifier = Modifier.weight(1f))
+                            PeriodToggleButton(RANGE_LABELS[r] ?: "", active = r == range, modifier = Modifier.weight(1f)) { range = r }
                         }
                     }
                 },

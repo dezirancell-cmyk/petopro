@@ -142,8 +142,7 @@ fun MuscleHeatmapCard(
         header?.invoke()
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for ((key, label) in MuscleHeatmap.VIEW_LABELS) {
-                if (key == view) PrimaryButton(label, onClick = { animateToView(key) }, modifier = Modifier.weight(1f))
-                else SecondaryButton(label, onClick = { animateToView(key) }, modifier = Modifier.weight(1f))
+                ViewToggleButton(label, active = key == view, modifier = Modifier.weight(1f)) { animateToView(key) }
             }
         }
         // راهنمای کم‌رنگ/پررنگ وب (.body-legend) + راهنمای چرخش (.muscle-rotate-hint)
