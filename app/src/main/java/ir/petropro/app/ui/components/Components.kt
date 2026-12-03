@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.petropro.app.ui.theme.PetroColors
@@ -112,19 +114,31 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 
 /** دکمه‌ی لیمویی وب («+ برنامه جدید»، «ثبت پیشرفت هفته»، «پیشنهاد بعدی» در پیشنهاد) */
 @Composable
-fun LimeButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: String? = null) {
+/**
+ * دکمه‌ی نئون وب (.btn.btn-neon): اندازه‌ی پیش‌فرض 13.5sp برابر .btn وب؛ برای دکمه‌ی
+ * «+ برنامه جدید» بالای «برنامه من» وب .btn-sm است (12.5px با padding کمتر).
+ */
+fun LimeButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: String? = null,
+    fontSize: TextUnit = 13.5.sp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+) {
     Box(
         modifier.clip(smShape).background(if (enabled) PetroColors.Lime else PetroColors.Panel2)
-            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+            .clickable(enabled = enabled, onClick = onClick).padding(contentPadding),
         contentAlignment = Alignment.Center,
     ) {
         if (icon != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 TablerIcon(icon, tint = if (enabled) PetroColors.OnLime else PetroColors.TextMute, size = 18.dp)
-                Text(text, color = if (enabled) PetroColors.OnLime else PetroColors.TextMute, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(text, color = if (enabled) PetroColors.OnLime else PetroColors.TextMute, fontWeight = FontWeight.Bold, fontSize = fontSize)
             }
         } else {
-            Text(text, color = if (enabled) PetroColors.OnLime else PetroColors.TextMute, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(text, color = if (enabled) PetroColors.OnLime else PetroColors.TextMute, fontWeight = FontWeight.Bold, fontSize = fontSize)
         }
     }
 }
@@ -144,10 +158,10 @@ fun YellowGradientButton(text: String, onClick: () -> Unit, modifier: Modifier =
         if (icon != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 TablerIcon(icon, tint = if (enabled) Color(0xFF1B2436) else PetroColors.TextMute, size = 18.dp)
-                Text(text, color = if (enabled) Color(0xFF1B2436) else PetroColors.TextMute, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(text, color = if (enabled) Color(0xFF1B2436) else PetroColors.TextMute, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
             }
         } else {
-            Text(text, color = if (enabled) Color(0xFF1B2436) else PetroColors.TextMute, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(text, color = if (enabled) Color(0xFF1B2436) else PetroColors.TextMute, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
         }
     }
 }

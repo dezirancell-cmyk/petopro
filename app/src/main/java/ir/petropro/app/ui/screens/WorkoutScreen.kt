@@ -296,7 +296,8 @@ internal fun ExerciseCard(
                     Text(
                         titleText,
                         color = if (allDone) PetroColors.TextMute else PetroColors.Text,
-                        fontSize = 14.sp,
+                        // عنوان کارت وب (.pex-title): ‏16px‏.
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = TextAlign.Start,
                         textDecoration = if (allDone) TextDecoration.LineThrough else null,

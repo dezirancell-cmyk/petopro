@@ -81,7 +81,7 @@ fun MyProgramScreen(factory: ViewModelFactory, navigator: Navigator, role: Strin
         navigator.consumeMyProgramSub()?.let { sub = it }
     }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 0.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 0.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             SubTabTile("آنالیز بدن", "scan", sub == "bodyanalysis", Modifier.weight(1f)) { sub = "bodyanalysis" }
             SubTabTile("برنامه تمرینی", "barbell", sub == "training", Modifier.weight(1f)) { sub = "training" }
             SubTabTile("برنامه تغذیه", "apple", sub == "diet", Modifier.weight(1f)) { sub = "diet" }
@@ -97,20 +97,25 @@ fun MyProgramScreen(factory: ViewModelFactory, navigator: Navigator, role: Strin
 }
 
 /** کاشی زیرتب مثل وب: فعال = گرادیان آبی→بنفش */
+/**
+ * تایل زیرتب «برنامه من» وب (.myprogram-subtab-btn در css.css:568): برچسب 11.5px،
+ * آیکون 19px، padding ‏10px 4px‏، فاصله‌ی 4px؛ فاصله‌ی تایل‌ها 6px.
+ */
 @Composable
 private fun SubTabTile(label: String, icon: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val bg = if (selected) Brush.horizontalGradient(listOf(PetroColors.Brand, PetroColors.Brand2)) else SolidColor(PetroColors.Panel2)
     Column(
-        modifier.clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick).padding(vertical = 14.dp),
+        modifier.clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        TablerIcon(icon, tint = if (selected) Color.White else PetroColors.TextDim, size = 26.dp)
+        TablerIcon(icon, tint = if (selected) Color.White else PetroColors.TextDim, size = 19.dp)
         // برچسبِ زیرتب وب تک‌خطی است؛ بدون maxLines در تایلِ باریک به دو خط می‌رفت
         // (اسکرین‌شات «برنامه تمرینی» در دو خط).
         Text(
             label, color = if (selected) Color.White else PetroColors.TextDim,
-            fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
@@ -135,9 +140,15 @@ private fun TrainingContent(factory: ViewModelFactory, navigator: Navigator) {
             // دکمه‌ی سبز «+ برنامه جدید» بالای صفحه وب (.myprogram-action-row در
             // app_js.js:7381؛ justify-content:flex-end یعنی در RTL سمت چپ): فرم
             // درخواست برنامه‌ی تمرینی را باز می‌کند — در اندروید همان تب درخواست‌هاست.
+            // وب این دکمه را .btn-sm می‌زند (12.5px با padding ‏6px 11px‏).
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    LimeButton("برنامه جدید", icon = "plus", onClick = { navigator.selectTab("requests") })
+                    LimeButton(
+                        "برنامه جدید", icon = "plus",
+                        fontSize = 12.5.sp,
+                        contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
+                        onClick = { navigator.selectTab("requests") },
+                    )
                 }
             }
             if (program == null) {
@@ -303,7 +314,8 @@ private fun DayWorkoutSection(factory: ViewModelFactory, navigator: Navigator, d
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                day.dayName, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                // نام روز وب (.athlete-day-head b): ‏15px‏.
+                day.dayName, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                 color = PetroColors.Text, modifier = Modifier.weight(1f),
             )
             if (header.calories > 0) {

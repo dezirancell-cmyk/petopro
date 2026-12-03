@@ -109,7 +109,8 @@ fun MuscleTag(text: String, modifier: Modifier = Modifier) {
             .padding(horizontal = 13.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = PetroColors.Yellow, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        // تگ عضله وب (.pex-muscle-tag): ‏9.5px‏.
+        Text(text, color = PetroColors.Yellow, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -123,7 +124,8 @@ fun WarmupBadge(modifier: Modifier = Modifier) {
             .padding(horizontal = 9.dp, vertical = 3.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text("گرم‌کردن", color = PetroColors.TextDim, fontSize = 8.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        // نشان گرم‌کردن وب (.pex-warmup-badge): ‏9px‏.
+        Text("گرم‌کردن", color = PetroColors.TextDim, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -148,9 +150,10 @@ fun PexStatTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        TablerIcon(icon, size = 21.dp, tint = PetroColors.Yellow)
-        Text(label, color = PetroColors.TextDim, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, color = PetroColors.Text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        TablerIcon(icon, size = 23.dp, tint = PetroColors.Yellow)
+        // برچسب و عدد کاشی آمار وب (.pex-stat-label ‏9.5px‏ و .pex-stat-num ‏18px‏).
+        Text(label, color = PetroColors.TextDim, fontSize = 9.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, color = PetroColors.Text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -328,7 +331,8 @@ fun PexImage(
                     .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(doneCount.toString(), color = PetroColors.Yellow, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                // شمارنده‌ی ست‌های انجام‌شده وب (.pex-num): ‏13px‏.
+                Text(doneCount.toString(), color = PetroColors.Yellow, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
     }

@@ -196,7 +196,8 @@ fun WeekEditorScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            dayRow.day.dayName, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                            // نام روز وب (.athlete-day-head b): ‏15px‏.
+                            dayRow.day.dayName, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                             color = PetroColors.Text, modifier = Modifier.weight(1f),
                         )
                         Text(

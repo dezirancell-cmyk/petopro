@@ -10,12 +10,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.material3.LocalContentColor
 
 /** رنگ‌ها و اندازه‌ها دقیقاً از :root در CSS وب (varzesh510.py) برداشته شده‌اند. */
@@ -93,10 +95,15 @@ fun PetroTheme(content: @Composable () -> Unit) {
         error = PetroColors.Red, onError = Color.White,
     )
     MaterialTheme(colorScheme = scheme, typography = remember(family) { typography(family) }) {
-        // رابط فارسی است؛ جهت راست‌به‌چپ مستقل از زبان گوشی اجباری است
+        // رابط فارسی است؛ جهت راست‌به‌چپ مستقل از زبان گوشی اجباری است.
+        // اندازه‌ی متن وب ثابت است (px) و با تنظیم بزرگنمایی فونت گوشی تغییر نمی‌کند،
+        // ولی sp اندروید با همان تنظیم بزرگ می‌شود — برای تطابق دقیق با وب، مقیاس
+        // فونت را ۱ نگه می‌داریم تا همه‌ی اندازه‌ها دقیقاً برابر px وب رندر شوند
+        // (وگرنه تب‌های برنامه به خط دوم می‌رفتند و متن برنامه در ۵ خط می‌آمد).
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Rtl,
             LocalContentColor provides PetroColors.Text,
+            LocalDensity provides Density(LocalDensity.current.density, fontScale = 1f),
         ) { content() }
     }
 }
