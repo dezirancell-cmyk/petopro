@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -324,11 +325,11 @@ private fun AthleteRequestForm(
                         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ReqLabel("run", "سطح فعالیت روزانه", required = true)
-                                SelectField(value = ACTIVITY_OPTS.firstOrNull { it.first == activity }?.second ?: "", options = ACTIVITY_OPTS, placeholder = "انتخاب کنید") { activity = it }
+                                SelectField(value = ACTIVITY_OPTS.firstOrNull { it.first == activity }?.second ?: "", options = ACTIVITY_OPTS, placeholder = "انتخاب کنید", onSelect = { activity = it })
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ReqLabel("target-arrow", "هدف تغذیه/بدنی", required = true)
-                                SelectField(value = DIET_GOAL_OPTS.firstOrNull { it.first == dietGoal }?.second ?: "", options = DIET_GOAL_OPTS, placeholder = "انتخاب کنید") { dietGoal = it }
+                                SelectField(value = DIET_GOAL_OPTS.firstOrNull { it.first == dietGoal }?.second ?: "", options = DIET_GOAL_OPTS, placeholder = "انتخاب کنید", onSelect = { dietGoal = it })
                             }
                         }
                     }
@@ -339,7 +340,7 @@ private fun AthleteRequestForm(
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             ReqLabel("droplet", "وضعیت تیروئید")
-                            SelectField(value = if (thyroid == "hypothyroid") "کم‌کاری تیروئید" else "سالم", options = listOf("healthy" to "سالم", "hypothyroid" to "کم‌کاری تیروئید")) { thyroid = it }
+                            SelectField(value = if (thyroid == "hypothyroid") "کم‌کاری تیروئید" else "سالم", options = listOf("healthy" to "سالم", "hypothyroid" to "کم‌کاری تیروئید"), onSelect = { thyroid = it })
                         }
                     }
                     if (wantTraining) {
@@ -350,12 +351,12 @@ private fun AthleteRequestForm(
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ReqLabel("stars", "سابقه تمرینی")
-                                SelectField(value = EXPERIENCE_OPTS.firstOrNull { it.first == experience }?.second ?: "", options = EXPERIENCE_OPTS, placeholder = "انتخاب کنید") { experience = it }
+                                SelectField(value = EXPERIENCE_OPTS.firstOrNull { it.first == experience }?.second ?: "", options = EXPERIENCE_OPTS, placeholder = "انتخاب کنید", onSelect = { experience = it })
                             }
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             ReqLabel("target", "هدف تمرینی", required = true)
-                            SelectField(value = GOAL_OPTS.firstOrNull { it.first == goal }?.second ?: "", options = GOAL_OPTS, placeholder = "هدف را انتخاب کنید") { goal = it }
+                            SelectField(value = GOAL_OPTS.firstOrNull { it.first == goal }?.second ?: "", options = GOAL_OPTS, placeholder = "هدف را انتخاب کنید", onSelect = { goal = it })
                             if (goal == "other") ReqOtherField(goalOther, "توضیح کوتاه درباره هدف") { goalOther = it }
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -385,21 +386,21 @@ private fun AthleteRequestForm(
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             ReqLabel("heart-rate-monitor", "وضعیت سلامت عمومی", required = true)
-                            SelectField(value = HEALTH_OPTS.firstOrNull { it.first == healthStatus }?.second ?: "", options = HEALTH_OPTS, placeholder = "انتخاب کنید") { healthStatus = it }
+                            SelectField(value = HEALTH_OPTS.firstOrNull { it.first == healthStatus }?.second ?: "", options = HEALTH_OPTS, placeholder = "انتخاب کنید", onSelect = { healthStatus = it })
                             if (healthStatus == "condition") ReqOtherField(healthOther, "توضیح کوتاه درباره بیماری زمینه‌ای") { healthOther = it }
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             ReqLabel("clock", "زمان در دسترس هر جلسه", required = true)
-                            SelectField(value = SESSION_OPTS.firstOrNull { it.first == sessionTime }?.second ?: "", options = SESSION_OPTS, placeholder = "انتخاب کنید") { sessionTime = it }
+                            SelectField(value = SESSION_OPTS.firstOrNull { it.first == sessionTime }?.second ?: "", options = SESSION_OPTS, placeholder = "انتخاب کنید", onSelect = { sessionTime = it })
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ReqLabel("bolt", "اولویت تمرینی", required = true)
-                                SelectField(value = PRIORITY_OPTS.firstOrNull { it.first == priority }?.second ?: "", options = PRIORITY_OPTS, placeholder = "انتخاب کنید") { priority = it }
+                                SelectField(value = PRIORITY_OPTS.firstOrNull { it.first == priority }?.second ?: "", options = PRIORITY_OPTS, placeholder = "انتخاب کنید", onSelect = { priority = it })
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ReqLabel("barbell", "ترجیح نوع حرکات", required = true)
-                                SelectField(value = MOVEMENT_OPTS.firstOrNull { it.first == movementPref }?.second ?: "", options = MOVEMENT_OPTS, placeholder = "انتخاب کنید") { movementPref = it }
+                                SelectField(value = MOVEMENT_OPTS.firstOrNull { it.first == movementPref }?.second ?: "", options = MOVEMENT_OPTS, placeholder = "انتخاب کنید", onSelect = { movementPref = it })
                             }
                         }
                     }
@@ -415,7 +416,7 @@ private fun AthleteRequestForm(
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ReqLabel("clock", "زمان در دسترس هر جلسه")
-                                SelectField(value = SESSION_OPTS.firstOrNull { it.first == baSessionTime }?.second ?: "", options = SESSION_OPTS, placeholder = "مهم نیست / نامشخص") { baSessionTime = it }
+                                SelectField(value = SESSION_OPTS.firstOrNull { it.first == baSessionTime }?.second ?: "", options = SESSION_OPTS, placeholder = "مهم نیست / نامشخص", onSelect = { baSessionTime = it })
                             }
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -467,7 +468,7 @@ private fun AthleteRequestForm(
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ReqLabel("alert-triangle", "درد یا آسیب فعلی")
-                                SelectField(value = if (pain == "yes") "دارم" else "ندارم", options = listOf("none" to "ندارم", "yes" to "دارم")) { pain = it }
+                                SelectField(value = if (pain == "yes") "دارم" else "ندارم", options = listOf("none" to "ندارم", "yes" to "دارم"), onSelect = { pain = it })
                             }
                             PrimaryButton(
                                 if (picksSaving) "در حال ثبت…" else "ثبت حرکات اصلاحی",

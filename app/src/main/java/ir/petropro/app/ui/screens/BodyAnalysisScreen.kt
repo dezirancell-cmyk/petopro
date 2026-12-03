@@ -287,7 +287,6 @@ fun BodyAnalysisScreen(factory: ViewModelFactory, navigator: Navigator, role: St
     }
 }
 
-@Composable
 /** عنوان بخشِ h3 وب در صفحه‌ی آنالیز بدن (با آیکون مربوطه؛ h3 وب قانون خاصی ندارد و اندازه‌ی پیش‌فرض مرورگر ≈ 18px است). */
 @Composable
 private fun BaSectionTitle(icon: String, text: String) {
