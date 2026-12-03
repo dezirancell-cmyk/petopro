@@ -1,7 +1,7 @@
 package ir.petropro.app.core
 
 /**
- * تنظیمات عمومی مدیر — RENDERERS.settings وب (app_js.js:2308) + /api/settings/*
+ * تنظیمات عمومی مدیر — RENDERERS.settings وب (app_js.js:2308) + endpointهای /api/settings
  * در app_py.py:3442: متن‌های تأیید پاکسازی، وضعیت کلید AI، و اعتبارسنجی پسوند لوگو.
  */
 

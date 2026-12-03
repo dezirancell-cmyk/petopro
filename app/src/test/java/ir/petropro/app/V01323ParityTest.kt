@@ -15,7 +15,7 @@ import org.junit.Test
 
 /**
  * برابری ۰٫۱۳٫۲۳ — تنظیمات عمومی مدیر (RENDERERS.settings در app_js.js:2308 +
- * /api/settings/* در app_py.py:3442): متن‌های تأیید پاکسازی، وضعیت کلید AI،
+ * endpointهای /api/settings در app_py.py:3442): متن‌های تأیید پاکسازی، وضعیت کلید AI،
  * پسوندهای مجاز لوگو، و آدرس گزینه‌های پاکسازی.
  */
 class V01323ParityTest {

@@ -10,7 +10,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** نیازمند فایل‌های app/schemas/*.json است که با اولین Build ساخته می‌شوند (و باید در گیت بمانند). */
+/** نیازمند فایل‌های JSON اسکیما در app/schemas است که با اولین Build ساخته می‌شوند (و باید در گیت بمانند). */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
     @get:Rule

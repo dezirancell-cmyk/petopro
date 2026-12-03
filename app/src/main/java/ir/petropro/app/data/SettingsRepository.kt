@@ -13,7 +13,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
-/** تنظیمات عمومی مدیر — /api/settings/* وب (RENDERERS.settings در app_js.js:2308). */
+/** تنظیمات عمومی مدیر — endpointهای /api/settings وب (RENDERERS.settings در app_js.js:2308). */
 class SettingsRepository(private val api: ApiService) {
     data class SettingsBundle(
         val branding: SettingsBrandingResponse,

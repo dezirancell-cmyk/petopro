@@ -7,7 +7,7 @@ import ir.petropro.app.network.LearningHistoryRowDto
 import ir.petropro.app.network.LearningInsightsDto
 import ir.petropro.app.network.LearningResetRequest
 
-/** یادگیریِ داده‌محور (مدیر) — /api/learning/* وب (RENDERERS.learning در app_js.js:1803). */
+/** یادگیریِ داده‌محور (مدیر) — endpointهای /api/learning وب (RENDERERS.learning در app_js.js:1803). */
 class LearningRepository(private val api: ApiService) {
     /** آمار یادگیری — GET /api/learning/insights وب */
     suspend fun insights(): Result<LearningInsightsDto> {
