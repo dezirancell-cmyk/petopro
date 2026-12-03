@@ -34,8 +34,9 @@ class V01327ParityTest {
         val keys = setOf("12:1", "12:2")
         assertEquals(setOf("12:1", "12:2", "12:3"), toggleDoneKeys(keys, "12:3"))
         assertEquals(setOf("12:2"), toggleDoneKeys(keys, "12:1"))
-        // پیشوندِ itemId با «:» جدا می‌شود؛ ست‌های حرکت ۱۲ با حرکت ۱ قاطی نمی‌شوند.
-        assertEquals(listOf(1, 2), doneNumsForItem(setOf("12:1", "1:5", "12:2", "12:10"), 12))
+        // پیشوندِ itemId با «:» جدا می‌شود؛ ست‌های حرکت ۱۲ با حرکت ۱ قاطی نمی‌شوند،
+        // ولی ستِ ۱۰ همان حرکت ۱۲ شمرده می‌شود (itemDoneNums وب: پیشوند + عدد، مرتب عددی).
+        assertEquals(listOf(1, 2, 10), doneNumsForItem(setOf("12:1", "1:5", "12:2", "12:10"), 12))
         assertEquals(listOf(5), doneNumsForItem(setOf("12:1", "1:5", "12:2"), 1))
         assertEquals(emptyList<Int>(), doneNumsForItem(emptySet(), 7))
     }
