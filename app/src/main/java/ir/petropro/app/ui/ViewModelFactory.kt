@@ -4,7 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import ir.petropro.app.core.AppContainer
 
-class ViewModelFactory(private val container: AppContainer, private val dayId: Int = 0) : ViewModelProvider.Factory {
+class ViewModelFactory(
+    private val container: AppContainer,
+    private val dayId: Int = 0,
+    private val weekId: Int = 0,
+    private val editAthleteId: Int? = null,
+) : ViewModelProvider.Factory {
     /** دسترسی صفحه‌ها به مخزن‌ها (مثلاً خروجی پیشرفت و شمارنده‌ی آب) */
     val appContainer: AppContainer get() = container
 
@@ -13,6 +18,7 @@ class ViewModelFactory(private val container: AppContainer, private val dayId: I
         val vm: ViewModel = when {
             modelClass.isAssignableFrom(LoginViewModel::class.java) -> LoginViewModel(container)
             modelClass.isAssignableFrom(ProgramViewModel::class.java) -> ProgramViewModel(container)
+            modelClass.isAssignableFrom(WeekEditorViewModel::class.java) -> WeekEditorViewModel(container, weekId, editAthleteId)
             modelClass.isAssignableFrom(WorkoutViewModel::class.java) -> WorkoutViewModel(container, dayId)
             modelClass.isAssignableFrom(CheckinViewModel::class.java) -> CheckinViewModel(container)
             modelClass.isAssignableFrom(NotificationsViewModel::class.java) -> NotificationsViewModel(container)
@@ -26,6 +32,14 @@ class ViewModelFactory(private val container: AppContainer, private val dayId: I
             modelClass.isAssignableFrom(BodyAnalysisViewModel::class.java) -> BodyAnalysisViewModel(container)
             modelClass.isAssignableFrom(RequestsViewModel::class.java) -> RequestsViewModel(container)
             modelClass.isAssignableFrom(AthletesViewModel::class.java) -> AthletesViewModel(container)
+            modelClass.isAssignableFrom(AthletesScreenViewModel::class.java) -> AthletesScreenViewModel(container)
+            modelClass.isAssignableFrom(UsersScreenViewModel::class.java) -> UsersScreenViewModel(container)
+            modelClass.isAssignableFrom(LearningScreenViewModel::class.java) -> LearningScreenViewModel(container)
+            modelClass.isAssignableFrom(AiAuditScreenViewModel::class.java) -> AiAuditScreenViewModel(container)
+            modelClass.isAssignableFrom(SubscriptionViewModel::class.java) -> SubscriptionViewModel(container)
+            modelClass.isAssignableFrom(CoachAssistantViewModel::class.java) -> CoachAssistantViewModel(container)
+            modelClass.isAssignableFrom(AdminSettingsViewModel::class.java) -> AdminSettingsViewModel(container)
+            modelClass.isAssignableFrom(CoachCheckinViewModel::class.java) -> CoachCheckinViewModel(container)
             modelClass.isAssignableFrom(ProgramsViewModel::class.java) -> ProgramsViewModel(container)
             modelClass.isAssignableFrom(ProgramBuilderViewModel::class.java) -> ProgramBuilderViewModel(container)
             modelClass.isAssignableFrom(DietBuilderViewModel::class.java) -> DietBuilderViewModel(container)
@@ -33,6 +47,7 @@ class ViewModelFactory(private val container: AppContainer, private val dayId: I
             modelClass.isAssignableFrom(ReadinessViewModel::class.java) -> ReadinessViewModel(container)
             modelClass.isAssignableFrom(WaterViewModel::class.java) -> WaterViewModel(container)
             modelClass.isAssignableFrom(PlanningViewModel::class.java) -> PlanningViewModel(container)
+            modelClass.isAssignableFrom(DietRequestsViewModel::class.java) -> DietRequestsViewModel(container)
             else -> throw IllegalArgumentException("ViewModel ناشناخته: ${modelClass.name}")
         }
         return vm as T

@@ -52,13 +52,30 @@ class WorkoutViewModel(private val c: AppContainer, private val dayId: Int) : Vi
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WorkoutUi(null, emptyList()))
 
-    fun logSet(ex: ExerciseUi, setNumber: Int, done: Boolean, weightKg: Double?, repsDone: Int?) {
+    fun logSet(
+        ex: ExerciseUi,
+        setNumber: Int,
+        done: Boolean,
+        weightKg: Double?,
+        repsDone: Int?,
+        rpe: Int? = null,
+        setTimeSeconds: Int? = null,
+        calories: Double? = null,
+        painLevel: Int? = null,
+        note: String? = null,
+    ) {
         val day = ui.value.day ?: return
         viewModelScope.launch {
-            c.workoutRepository.logSet(ex.item, day.programId, day.dayIndex, setNumber, done, weightKg, repsDone)
+            c.workoutRepository.logSet(
+                ex.item, day.programId, day.dayIndex, setNumber, done, weightKg, repsDone,
+                rpe, setTimeSeconds, calories, painLevel, note,
+            )
             c.scheduler.kickOutbox()
         }
     }
+
+    /** وزن بدنِ کش‌شده (برای فرمول کالریِ مودال ثبت ست)؛ null یعنی هنوز در دسترس نیست. */
+    suspend fun bodyWeightKg(): Double? = c.readCache.lastBodyWeight()
 
     private fun kindOf(url: String): String {
         val path = url.substringBefore('?').lowercase()

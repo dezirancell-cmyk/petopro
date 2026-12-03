@@ -62,7 +62,8 @@ object RoleTabs {
     val IMPLEMENTED: Set<String> = setOf(
         "dashboard", "myprogram", "readiness", "progress", "injuries",
         "recommendations", "ai_coach", "library", "requests", "athlete_analysis",
-        "programs", "nutrition", "athletes_progress",
+        "programs", "nutrition", "athletes_progress", "athletes", "checkin", "users", "learning", "ai_audit", "settings",
+        "ai_coach_assistant",
     )
 
     private fun roleOrDefault(role: String?) = if (role != null && ALL.containsKey(role)) role else ATHLETE

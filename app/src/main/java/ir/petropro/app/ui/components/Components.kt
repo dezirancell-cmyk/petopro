@@ -8,15 +8,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +46,7 @@ fun PetroCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     padding: Int = 18,
+    centerContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val base = if (onClick != null) modifier.clip(cardShape).clickable(onClick = onClick) else modifier
@@ -47,7 +56,47 @@ fun PetroCard(
         color = PetroColors.Panel,
         border = BorderStroke(1.dp, PetroColors.Border),
     ) {
-        Column(Modifier.padding(padding.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        Column(
+            Modifier.padding(padding.dp).let { if (centerContent) it.fillMaxHeight() else it },
+            verticalArrangement = if (centerContent) Arrangement.Center else Arrangement.spacedBy(8.dp),
+            content = content,
+        )
+    }
+}
+
+/** فیلد انتخاب (معادل select وب): فیلد فقط‌خواندنی + منوی کشویی. */
+@Composable
+fun SelectField(
+    label: String,
+    value: String,
+    options: List<Pair<String, String>>,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(modifier) {
+        Text(label, color = PetroColors.TextDim, fontSize = 12.sp)
+        Box {
+            OutlinedTextField(
+                value = value,
+                onValueChange = {},
+                modifier = Modifier.fillMaxWidth(),
+                readOnly = true,
+                singleLine = true,
+                colors = petroFieldColors(),
+                trailingIcon = { TablerIcon("chevron-down", tint = PetroColors.TextDim, size = 18.dp) },
+            )
+            // ناحیه‌ی لمسی روی فیلد که منو را باز می‌کند (فیلد فقط‌خواندنی است).
+            Box(Modifier.matchParentSize().clickable { expanded = true })
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                options.forEach { (key, optLabel) ->
+                    DropdownMenuItem(
+                        text = { Text(optLabel, color = PetroColors.Text) },
+                        onClick = { expanded = false; onSelect(key) },
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -76,6 +125,29 @@ fun LimeButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
             }
         } else {
             Text(text, color = if (enabled) PetroColors.OnLime else PetroColors.TextMute, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        }
+    }
+}
+
+/** دکمه‌ی زردِ گرادیانی وب (.btn-yellow — «ثبت پیشرفت هفته»): گرادیان ۱۳۵ درجه‌ی
+ * زرد به طلایی (#d99a1f) با متن تیره‌ی #1b2436؛ در وب گرادیان قطری است ولی روی
+ * دکمه‌ی تمام‌عرض تقریباً افقی دیده می‌شود (نمونه‌برداری رنگ از اسکرین‌شات وب:
+ * چپ #CAE632 → راست #D8A122). */
+@Composable
+fun YellowGradientButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, icon: String? = null) {
+    val brush: Brush = if (enabled) Brush.horizontalGradient(listOf(PetroColors.Yellow, Color(0xFFD99A1F))) else SolidColor(PetroColors.Panel2)
+    Box(
+        modifier.clip(smShape).background(brush)
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (icon != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TablerIcon(icon, tint = if (enabled) Color(0xFF1B2436) else PetroColors.TextMute, size = 18.dp)
+                Text(text, color = if (enabled) Color(0xFF1B2436) else PetroColors.TextMute, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+        } else {
+            Text(text, color = if (enabled) Color(0xFF1B2436) else PetroColors.TextMute, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         }
     }
 }

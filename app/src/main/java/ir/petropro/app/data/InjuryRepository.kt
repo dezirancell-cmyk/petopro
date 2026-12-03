@@ -6,6 +6,7 @@ import ir.petropro.app.network.InjuryCreateRequest
 import ir.petropro.app.network.InjuryMessageDto
 import ir.petropro.app.network.InjuryMessageRequest
 import ir.petropro.app.network.InjuryReportDto
+import ir.petropro.app.network.RequestStatusRequest
 import java.io.IOException
 import java.util.UUID
 
@@ -44,6 +45,18 @@ class InjuryRepository(private val api: ApiService) {
 
     suspend fun send(reportId: Int, message: String): Loaded<Unit> = call {
         val r = api.sendInjuryMessage(reportId, UUID.randomUUID().toString(), InjuryMessageRequest(message))
+        if (r.isSuccessful) Loaded.Data(Unit) else Loaded.Failure(ApiErrors.message(r) ?: "خطا (${r.code()})")
+    }
+
+    /** علامت‌گذاری به‌عنوان بررسی‌شده (مربی/مدیر، وقتی وضعیت pending است) */
+    suspend fun markReviewed(id: Int): Loaded<Unit> = call {
+        val r = api.injuryReportStatus(id, RequestStatusRequest("reviewed"))
+        if (r.isSuccessful) Loaded.Data(Unit) else Loaded.Failure(ApiErrors.message(r) ?: "خطا (${r.code()})")
+    }
+
+    /** حذف گزارش (تأیید وب: «این گزارش حذف شود؟») */
+    suspend fun delete(id: Int): Loaded<Unit> = call {
+        val r = api.deleteInjuryReport(id)
         if (r.isSuccessful) Loaded.Data(Unit) else Loaded.Failure(ApiErrors.message(r) ?: "خطا (${r.code()})")
     }
 

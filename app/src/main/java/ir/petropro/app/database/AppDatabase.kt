@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CheckinEntity::class, OutboxEntity::class, MediaEntity::class, NotificationEntity::class,
         ReadCacheEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -39,7 +39,8 @@ abstract class AppDatabase : RoomDatabase() {
 
 /**
  * تاریخچه: نسخه‌ی ۱ = فاز ۲، نسخه‌ی ۲ = فاز ۳ (جدول notifications)، نسخه‌ی ۳ = مرحله‌ی ۲ (کش خواندنی read_cache)،
- * نسخه‌ی ۴ = مرحله‌ی ۳ (ستون isLibrary در media برای رسانه‌های کتابخانه‌ی آفلاین).
+ * نسخه‌ی ۴ = مرحله‌ی ۳ (ستون isLibrary در media برای رسانه‌های کتابخانه‌ی آفلاین)،
+ * نسخه‌ی ۵ = مودال ثبت ست (ستون‌های rpe و setTimeSeconds و calories و painLevel و note در set_logs).
  * هنگام بالا بردن version: یک Migration(n, n+1) اینجا بنویسید، در ALL بگذارید، فایل app/schemas/<n+1>.json را
  * در گیت نگه دارید و تست آن را در androidTest (MigrationTest) اضافه کنید.
  */
@@ -66,5 +67,16 @@ object Migrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // ستون‌های مودال «ثبت ست» وب: همه nullable تا ثبت‌های قدیمی دست‌نخورده بمانند.
+            db.execSQL("ALTER TABLE `set_logs` ADD COLUMN `rpe` INTEGER")
+            db.execSQL("ALTER TABLE `set_logs` ADD COLUMN `setTimeSeconds` INTEGER")
+            db.execSQL("ALTER TABLE `set_logs` ADD COLUMN `calories` REAL")
+            db.execSQL("ALTER TABLE `set_logs` ADD COLUMN `painLevel` INTEGER")
+            db.execSQL("ALTER TABLE `set_logs` ADD COLUMN `note` TEXT")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 }

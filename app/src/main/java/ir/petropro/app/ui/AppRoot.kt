@@ -45,11 +45,17 @@ import ir.petropro.app.ui.components.AssetImage
 import ir.petropro.app.ui.components.Banner
 import ir.petropro.app.ui.components.TablerIcon
 import ir.petropro.app.ui.screens.AiCoachScreen
+import ir.petropro.app.ui.screens.AthletesScreen
 import ir.petropro.app.ui.screens.BodyAnalysisScreen
 import ir.petropro.app.ui.screens.CheckinScreen
+import ir.petropro.app.ui.screens.CoachAssistantScreen
+import ir.petropro.app.ui.screens.CoachCheckinScreen
 import ir.petropro.app.ui.screens.DashboardScreen
 import ir.petropro.app.ui.screens.InjuryDetailScreen
 import ir.petropro.app.ui.screens.LibraryScreen
+import ir.petropro.app.ui.screens.AdminSettingsScreen
+import ir.petropro.app.ui.screens.AiAuditScreen
+import ir.petropro.app.ui.screens.LearningScreen
 import ir.petropro.app.ui.screens.LogoutDialog
 import ir.petropro.app.ui.screens.InjuryListScreen
 import ir.petropro.app.ui.screens.MyProgramScreen
@@ -60,6 +66,8 @@ import ir.petropro.app.ui.screens.ProgramsScreen
 import ir.petropro.app.ui.screens.RecommendationsScreen
 import ir.petropro.app.ui.screens.RequestScreen
 import ir.petropro.app.ui.screens.SettingsScreen
+import ir.petropro.app.ui.screens.UsersScreen
+import ir.petropro.app.ui.screens.WeekEditorScreen
 import ir.petropro.app.ui.screens.WorkoutScreen
 import ir.petropro.app.ui.theme.PetroColors
 import kotlinx.coroutines.flow.StateFlow
@@ -111,6 +119,7 @@ fun AppRoot(container: AppContainer, routeFlow: StateFlow<String?>, onRouteConsu
             syncing = syncing,
             unread = unread,
             roleLabel = roleFa(role),
+            role = role,
             brandName = gymName ?: "پترو پرو",
             logoUrl = logoUrl,
             userName = store.fullName ?: store.username,
@@ -137,21 +146,33 @@ fun AppRoot(container: AppContainer, routeFlow: StateFlow<String?>, onRouteConsu
                     "dashboard" -> DashboardScreen(container, factory, role, navigator, online, syncing, pending, unread)
                     "myprogram" -> MyProgramScreen(factory, navigator, role)
                     "readiness" -> CheckinScreen(factory)
-                    "progress" -> ProgressScreen(factory, role)
+                    "progress" -> ProgressScreen(factory, role) { w, athleteId ->
+                        navigator.push(Screen.WeekEditor(w.id, athleteId))
+                    }
                     "recommendations" -> RecommendationsScreen(factory)
                     "ai_coach" -> AiCoachScreen(container, factory)
                     "injuries" -> InjuryListScreen(container, role) { navigator.push(Screen.InjuryDetail(it)) }
-                    "library" -> LibraryScreen(factory)
+                    "library" -> LibraryScreen(factory, role)
                     "requests" -> RequestScreen(factory, role)
                     "athlete_analysis" -> BodyAnalysisScreen(factory, navigator, role, showAthletePicker = true)
                     "programs" -> ProgramsScreen(factory, role)
                     "nutrition" -> NutritionScreen(factory, role)
-                    "athletes_progress" -> ProgressScreen(factory, role, showAthletePicker = true)
+                    "athletes_progress" -> ProgressScreen(factory, role, showAthletePicker = true) { w, athleteId ->
+                        navigator.push(Screen.WeekEditor(w.id, athleteId))
+                    }
+                    "athletes" -> AthletesScreen(factory, navigator, role)
+                    "checkin" -> CoachCheckinScreen(factory, role)
+                    "users" -> UsersScreen(factory, navigator, role)
+                    "learning" -> LearningScreen(factory)
+                    "ai_audit" -> AiAuditScreen(factory)
+                    "ai_coach_assistant" -> CoachAssistantScreen(container, factory)
+                    "settings" -> AdminSettingsScreen(factory)
                     else -> DashboardScreen(container, factory, role, navigator, online, syncing, pending, unread)
                 }
                 is Screen.Workout -> WorkoutScreen(container, screen.dayId, navigator)
+                is Screen.WeekEditor -> WeekEditorScreen(container, screen.weekId, screen.athleteId, navigator)
                 is Screen.InjuryList -> InjuryListScreen(container, role) { navigator.push(Screen.InjuryDetail(it)) }
-                is Screen.InjuryDetail -> InjuryDetailScreen(container, screen.reportId)
+                is Screen.InjuryDetail -> InjuryDetailScreen(container, screen.reportId, role)
                 is Screen.AiCoach -> AiCoachScreen(container, factory)
                 is Screen.Notifications -> NotificationsScreen(factory) { navigator.openRoute(it, role) }
                 is Screen.Settings -> SettingsScreen(container, factory)
@@ -182,6 +203,7 @@ private fun titleOf(screen: Screen, role: String?): String = when (screen) {
         else -> "پترو پرو"
     }
     is Screen.Workout -> "تمرین"
+    is Screen.WeekEditor -> "ویرایش هفته"
     is Screen.InjuryList -> "آسیب‌دیدگی"
     is Screen.InjuryDetail -> "گفتگوی گزارش"
     is Screen.AiCoach -> "AI Coach"
@@ -193,7 +215,7 @@ private fun titleOf(screen: Screen, role: String?): String = when (screen) {
 @Composable
 private fun TopBar(
     title: String, canBack: Boolean, onBack: () -> Unit, syncing: Boolean, unread: Int,
-    roleLabel: String, brandName: String, logoUrl: String?, userName: String?, onBell: () -> Unit, onSettings: () -> Unit,
+    roleLabel: String, role: String?, brandName: String, logoUrl: String?, userName: String?, onBell: () -> Unit, onSettings: () -> Unit,
 ) {
     Surface(color = Color(0xD9141A2A), border = BorderStroke(1.dp, PetroColors.Border)) {
         Row(
@@ -221,10 +243,17 @@ private fun TopBar(
                 }
             }
             if (!canBack) {
+                // رنگ نشان نقش در وب: ورزشکار معمولی خاکستری، ورزشکار پرو سبز (تأیید با ورود زنده‌ی سینا).
+                // نشان نقش وب: ورزشکار معمولی خاکستری، مدیر آبی (role-badge)، بقیه سبز.
+                val badgeColor = when (role) {
+                    RoleTabs.ATHLETE -> PetroColors.TextDim
+                    RoleTabs.ADMIN -> PetroColors.Brand
+                    else -> PetroColors.Green
+                }
                 Box(
-                    Modifier.clip(RoundedCornerShape(99.dp)).background(PetroColors.Green.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 5.dp),
+                    Modifier.clip(RoundedCornerShape(99.dp)).background(badgeColor.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 5.dp),
                     contentAlignment = Alignment.Center,
-                ) { Text(roleLabel, color = PetroColors.Green, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                ) { Text(roleLabel, color = badgeColor, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
             }
             IconAction(onClick = onSettings) { TablerIcon("settings", fallback = "⚙") }
             // نام کاربر مثل هدر وب (در سمت چپ، پیش از بقیه)؛ فقط در صفحه‌ی اصلی.

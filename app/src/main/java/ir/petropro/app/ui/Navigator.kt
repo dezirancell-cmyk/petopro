@@ -11,6 +11,8 @@ import ir.petropro.app.domain.Routes
 sealed class Screen {
     data class Tab(val key: String) : Screen()
     data class Workout(val dayId: Int) : Screen()
+    /** ویرایش هفته از «پیشرفت من»؛ athleteId فقط وقتی مربی/مدیر هفته‌ی ورزشکار دیگری را می‌بیند */
+    data class WeekEditor(val weekId: Int, val athleteId: Int?) : Screen()
     data object InjuryList : Screen()
     data class InjuryDetail(val reportId: Int) : Screen()
     data object AiCoach : Screen()

@@ -1,5 +1,7 @@
 package ir.petropro.app.network
 
+import kotlinx.serialization.json.JsonObject
+import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.Response
@@ -7,8 +9,10 @@ import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.Url
@@ -94,8 +98,145 @@ interface ApiService {
     suspend fun deleteFood(@Path("id") id: Int): Response<ResponseBody>
 
     /** فهرست کاربران برای انتخاب ورزشکار (مربی/مدیر) */
+    /** فهرست کاربران — GET /api/users وب؛ role خالی = همه نقش‌ها (فیلتر «همه نقش‌ها») */
     @GET("api/users")
-    suspend fun users(@Query("role") role: String): Response<UsersResponse>
+    suspend fun users(@Query("role") role: String? = null): Response<UsersResponse>
+
+    /** فهرست مربیان فعال — GET /api/coaches وب */
+    @GET("api/coaches")
+    suspend fun coaches(): Response<CoachesResponse>
+
+    /** یادگیریِ داده‌محور — GET /api/learning/insights وب (فقط مدیر) */
+    @GET("api/learning/insights")
+    suspend fun learningInsights(): Response<LearningInsightsResponse>
+
+    /** اعمال مقدار یادگیری — POST /api/learning/apply وب (فقط مدیر) */
+    @POST("api/learning/apply")
+    suspend fun learningApply(@Body body: LearningApplyRequest): Response<LearningApplyResponse>
+
+    /** بازگشت مقدار یادگیری به پیش‌فرض — POST /api/learning/reset وب (فقط مدیر) */
+    @POST("api/learning/reset")
+    suspend fun learningReset(@Body body: LearningResetRequest): Response<LearningApplyResponse>
+
+    /** تاریخچه‌ی تغییرات Configuration — GET /api/learning/config-history وب (فقط مدیر) */
+    @GET("api/learning/config-history")
+    suspend fun learningConfigHistory(@Query("config_key") configKey: String): Response<LearningHistoryResponse>
+
+    /** بازرسیِ AI Coach — GET /api/ai-coach/audit وب (فقط مدیر؛ حداکثر ۵۰ ردیفِ اخیر) */
+    @GET("api/ai-coach/audit")
+    suspend fun aiCoachAudit(): Response<AiAuditResponse>
+
+    /** دستیارِ هوشمندِ مربی — POST /api/ai-coach/coach-chat وب (مربی/مدیر؛ سوال درباره‌ی وضعیت کلی ورزشکاران) */
+    @POST("api/ai-coach/coach-chat")
+    suspend fun coachChat(@Body body: AiChatRequest): Response<AiChatResponse>
+
+    /** تاریخچه‌ی دستیارِ هوشمندِ مربی — GET /api/ai-coach/coach-history وب (مربی/مدیر؛ ۲۰ ردیفِ اخیر) */
+    @GET("api/ai-coach/coach-history")
+    suspend fun coachChatHistory(): Response<AiHistoryResponse>
+
+    /** تنظیمات عمومی مدیر — GET /api/settings/branding وب (فقط مدیر) */
+    @GET("api/settings/branding")
+    suspend fun settingsBranding(): Response<SettingsBrandingResponse>
+
+    /** ذخیره‌ی نام/لوگوی باشگاه — POST /api/settings/branding وب (multipart؛ remove_logo=1 برای حذف لوگو) */
+    @Multipart
+    @POST("api/settings/branding")
+    suspend fun saveSettingsBranding(
+        @Part("gym_name_fa") nameFa: RequestBody,
+        @Part("gym_name_en") nameEn: RequestBody,
+        @Part file: MultipartBody.Part?,
+        @Part("remove_logo") removeLogo: RequestBody?,
+    ): Response<SettingsBrandingResponse>
+
+    /** وضعیت کلید DeepSeek — GET /api/settings/ai-key وب (فقط مدیر) */
+    @GET("api/settings/ai-key")
+    suspend fun settingsAiKey(): Response<SettingsAiKeyResponse>
+
+    /** روشن/خاموش‌کردنِ سراسری AI Coach — POST /api/settings/ai-toggle وب */
+    @POST("api/settings/ai-toggle")
+    suspend fun settingsAiToggle(@Body body: SettingsAiToggleRequest): Response<SettingsAiToggleResponse>
+
+    /** ذخیره/حذف کلید DeepSeek — POST /api/settings/ai-key وب (حذف = api_key خالی) */
+    @POST("api/settings/ai-key")
+    suspend fun saveSettingsAiKey(@Body body: SettingsAiKeyRequest): Response<OkResponse>
+
+    /** باطل‌کردن نشست همه‌ی کاربران — POST /api/settings/force-logout-all وب */
+    @POST("api/settings/force-logout-all")
+    suspend fun settingsForceLogoutAll(): Response<OkResponse>
+
+    /** ورزشکاران برای دامنه‌ی پاکسازی — GET /api/settings/athletes وب */
+    @GET("api/settings/athletes")
+    suspend fun settingsAthletes(): Response<SettingsAthletesResponse>
+
+    /** دسته‌های پاکسازی با تعداد — GET /api/settings/reset-options وب */
+    @GET("api/settings/reset-options")
+    suspend fun settingsResetOptions(@Query("athlete_ids") athleteIds: String?): Response<SettingsResetOptionsResponse>
+
+    /** پاکسازی سوابق — POST /api/settings/reset-data وب */
+    @POST("api/settings/reset-data")
+    suspend fun settingsResetData(@Body body: SettingsResetDataRequest): Response<SettingsResetDataResponse>
+
+    /** لینک دعوت شخصی مربی/مدیر (GET /api/my-invite-link وب) */
+    @GET("api/my-invite-link")
+    suspend fun inviteLink(): Response<InviteLinkResponse>
+
+    /** ساخت کاربر جدید (مربی/مدیر) — POST /api/users وب (بدنه JsonObject تا null صریح حفظ شود) */
+    @POST("api/users")
+    suspend fun createUser(@Body body: JsonObject): Response<OkResponse>
+
+    /** ویرایش کاربر — PUT /api/users/{id} وب (بدنه JsonObject تا null صریح حفظ شود) */
+    @PUT("api/users/{id}")
+    suspend fun updateUser(@Path("id") id: Int, @Body body: JsonObject): Response<OkResponse>
+
+    /** حذف کاربر (مربی/مدیر) — DELETE /api/users/{id} وب */
+    @DELETE("api/users/{id}")
+    suspend fun deleteUser(@Path("id") id: Int): Response<ResponseBody>
+
+    /** ثبت حضور سریع ورزشکار (مربی/مدیر) — POST /api/users/{id}/checkin وب؛ کاربر تازه برمی‌گردد */
+    @POST("api/users/{id}/checkin")
+    suspend fun quickCheckin(@Path("id") id: Int): Response<QuickCheckinResponse>
+
+    /** تاریخچه‌ی جلسات یک ورزشکار — GET /api/users/{id}/checkins وب */
+    @GET("api/users/{id}/checkins")
+    suspend fun userCheckins(@Path("id") id: Int): Response<UserCheckinsResponse>
+
+    /** ویرایش تاریخ/ساعت یک جلسه (مدیر) — PUT /api/users/{uid}/checkins/{cid} وب */
+    @PUT("api/users/{uid}/checkins/{cid}")
+    suspend fun updateUserCheckin(
+        @Path("uid") uid: Int,
+        @Path("cid") cid: Int,
+        @Body body: CheckinUpdateRequest,
+    ): Response<CheckinUpdateResponse>
+
+    /** حذف یک جلسه (مدیر) — DELETE /api/users/{uid}/checkins/{cid} وب */
+    @DELETE("api/users/{uid}/checkins/{cid}")
+    suspend fun deleteUserCheckin(
+        @Path("uid") uid: Int,
+        @Path("cid") cid: Int,
+    ): Response<CheckinDeleteResponse>
+
+    /** فهرست طرح‌های اشتراک پنل — GET /api/panel-plans وب */
+    @GET("api/panel-plans")
+    suspend fun panelPlans(): Response<PanelPlansResponse>
+
+    /** ساخت طرح اشتراک (مدیر) — POST /api/panel-plans وب */
+    @POST("api/panel-plans")
+    suspend fun createPanelPlan(@Body body: PanelPlanUpsertRequest): Response<OkResponse>
+
+    /** ویرایش طرح اشتراک (مدیر) — PUT /api/panel-plans/{id} وب */
+    @PUT("api/panel-plans/{id}")
+    suspend fun updatePanelPlan(@Path("id") id: Int, @Body body: PanelPlanUpsertRequest): Response<OkResponse>
+
+    /** حذف طرح اشتراک (مدیر) — DELETE /api/panel-plans/{id} وب */
+    @DELETE("api/panel-plans/{id}")
+    suspend fun deletePanelPlan(@Path("id") id: Int): Response<OkResponse>
+
+    /**
+     * مبلغ مربی برای یک طرح — PUT /api/panel-plans/{id}/price وب؛ بدنه JsonObject تا
+     * «بازگشت به مبلغ پایه» با null صریح فرستاده شود (مثل وب: {price: null}).
+     */
+    @PUT("api/panel-plans/{id}/price")
+    suspend fun setPanelPlanPrice(@Path("id") id: Int, @Body body: JsonObject): Response<OkResponse>
 
     /** جزئیات یک هفته با عکس لحظه‌ای عضلات (برای مودال عضلانی) */
     @GET("api/weeks/{id}")
@@ -104,6 +245,10 @@ interface ApiService {
     /** حذف کامل یک هفته‌ی ثبت‌شده — فقط ادمین (DELETE /api/admin/weeks/{id} وب) */
     @DELETE("api/admin/weeks/{id}")
     suspend fun deleteWeek(@Path("id") id: Int): Response<ResponseBody>
+
+    /** تیک‌زدن/برداشتن یک ست در حالت ویرایش هفته (POST /api/weeks/{id}/toggle وب) */
+    @POST("api/weeks/{id}/toggle")
+    suspend fun toggleWeekSet(@Path("id") id: Int, @Body body: WeekToggleRequest): Response<WeekToggleResponse>
 
     /** تاریخچه‌ی یک حرکت (openExerciseHistoryModal وب) — ۵ جلسه‌ی اخیر + رکورد شخصی */
     @GET("api/exercise-history/{id}")
@@ -200,6 +345,17 @@ interface ApiService {
     @POST("api/diet-requests")
     suspend fun createDietRequest(@Body body: DietRequestCreateRequest): Response<OkResponse>
 
+    /** فهرست درخواست‌های غذایی (مربی/مدیر) — GET /api/diet-requests وب */
+    @GET("api/diet-requests")
+    suspend fun dietRequests(): Response<DietRequestsResponse>
+
+    @PUT("api/diet-requests/{id}/status")
+    suspend fun dietRequestStatus(@Path("id") id: Int, @Body body: RequestStatusRequest): Response<OkResponse>
+
+    /** فهرست کتابخانه‌های حرکات — GET /api/exercises/libraries وب */
+    @GET("api/exercises/libraries")
+    suspend fun exerciseLibraries(): Response<LibrariesResponse>
+
     @PUT("api/program-requests/{id}/status")
     suspend fun programRequestStatus(@Path("id") id: Int, @Body body: RequestStatusRequest): Response<OkResponse>
 
@@ -259,6 +415,14 @@ interface ApiService {
         @Header("X-Idempotency-Key") key: String,
         @Body body: InjuryMessageRequest,
     ): Response<OkResponse>
+
+    /** علامت‌گذاری گزارش آسیب به‌عنوان بررسی‌شده (مربی/مدیر) — PUT /api/injury-reports/{id}/status وب */
+    @PUT("api/injury-reports/{id}/status")
+    suspend fun injuryReportStatus(@Path("id") id: Int, @Body body: RequestStatusRequest): Response<OkResponse>
+
+    /** حذف گزارش آسیب‌دیدگی — DELETE /api/injury-reports/{id} وب */
+    @DELETE("api/injury-reports/{id}")
+    suspend fun deleteInjuryReport(@Path("id") id: Int): Response<OkResponse>
 
     /** ارسال عملیاتِ Outbox: مسیر و بدنه‌ی JSON از دیتابیس می‌آید؛ کلید یکتا = X-Idempotency-Key */
     @POST

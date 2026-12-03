@@ -28,12 +28,20 @@ class WorkoutRepository(private val api: ApiService, private val db: AppDatabase
         done: Boolean,
         weightKg: Double?,
         repsDone: Int?,
+        rpe: Int? = null,
+        setTimeSeconds: Int? = null,
+        calories: Double? = null,
+        painLevel: Int? = null,
+        note: String? = null,
     ) {
         val date = TimeUtils.todayTehran()
         val ts = TimeUtils.nowTimestamp()
         val request = SetLogRequest(
             itemId = item.id, setNumber = setNumber, date = date, done = done,
             weightKg = if (done) weightKg else null, repsDone = if (done) repsDone else null,
+            rpe = if (done) rpe else null, note = if (done) note else null,
+            setTimeSeconds = if (done) setTimeSeconds else null,
+            calories = if (done) calories else null, painLevel = if (done) painLevel else null,
             clientTs = ts, programId = programId, dayIndex = dayIndex,
             exerciseId = item.exerciseId, orderIndex = item.orderIndex,
         )
@@ -43,6 +51,8 @@ class WorkoutRepository(private val api: ApiService, private val db: AppDatabase
                 SetLogEntity(
                     itemId = item.id, setNumber = setNumber, date = date, done = done,
                     weightKg = weightKg, repsDone = repsDone, dirty = true,
+                    rpe = rpe, setTimeSeconds = setTimeSeconds, calories = calories,
+                    painLevel = painLevel, note = note,
                     programId = programId, dayIndex = dayIndex, exerciseId = item.exerciseId, orderIndex = item.orderIndex,
                 )
             )
@@ -100,6 +110,8 @@ class WorkoutRepository(private val api: ApiService, private val db: AppDatabase
                         SetLogEntity(
                             itemId = r.itemId, setNumber = r.setNumber, date = date, done = true,
                             weightKg = r.weightKg, repsDone = r.repsDone, dirty = false,
+                            rpe = r.rpe, setTimeSeconds = r.setTimeSeconds, calories = r.calories,
+                            painLevel = r.painLevel, note = r.note,
                             programId = existing?.programId ?: 0, dayIndex = existing?.dayIndex ?: 0,
                             exerciseId = existing?.exerciseId ?: 0, orderIndex = existing?.orderIndex ?: 0,
                         )

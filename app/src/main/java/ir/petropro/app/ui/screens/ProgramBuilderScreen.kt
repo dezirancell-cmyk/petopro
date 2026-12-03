@@ -36,6 +36,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.petropro.app.core.Formatters
+import ir.petropro.app.core.builderFieldsGapDp
+import ir.petropro.app.core.builderMainGapDp
+import ir.petropro.app.core.builderTopGapDp
 import ir.petropro.app.network.LibraryExerciseDto
 import ir.petropro.app.network.ProgramDto
 import ir.petropro.app.network.ProgramSaveDayRequest
@@ -46,11 +49,13 @@ import ir.petropro.app.ui.ProgramBuilderViewModel
 import ir.petropro.app.ui.ViewModelFactory
 import ir.petropro.app.ui.components.AssetImage
 import ir.petropro.app.ui.components.BuilderStepper
+import ir.petropro.app.ui.components.DangerIconButton
 import ir.petropro.app.ui.components.EmptyState
 import ir.petropro.app.ui.components.ItemDeleteCircleButton
 import ir.petropro.app.ui.components.ItemThumbWithEditBadge
 import ir.petropro.app.ui.components.LimeButton
 import ir.petropro.app.ui.components.PetroCard
+import ir.petropro.app.ui.components.PexBuilderCardContainer
 import ir.petropro.app.ui.components.SecondaryButton
 import ir.petropro.app.ui.components.TablerIcon
 import ir.petropro.app.ui.components.WarmupToggleButton
@@ -99,6 +104,8 @@ fun ProgramBuilderScreen(
     prefilledNotes: String? = null,
     /** کپی: داده‌ها از برنامه‌ی مبدأ می‌آیند ولی ذخیره با POST انجام می‌شود */
     asCopy: Boolean = false,
+    /** شناسه‌ی درخواستِ تمرینی که این برنامه از روی آن ساخته می‌شود (وب: __request_id) */
+    requestId: Int? = null,
     onDone: () -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -182,7 +189,8 @@ fun ProgramBuilderScreen(
                         label = { Text("نام روز") }, colors = petroFieldColors(),
                     )
                     SecondaryButton("+ افزودن حرکت", onClick = { pickerDay = dayIndex })
-                    ItemDeleteCircleButton(onClick = { days.removeAt(dayIndex) })
+                    // حذف روز وب (.btn.btn-danger): دکمه‌ی خطر مستطیلی، نه دایره‌ی حذفِ آیتم.
+                    DangerIconButton(onClick = { days.removeAt(dayIndex) })
                 }
                 // نوار استراحت روز وب (dayRestBarHtml): برچسب سمت راست + استپر سمت چپ، گام ۵
                 Row(
@@ -271,6 +279,11 @@ fun ProgramBuilderScreen(
                         val result = vm.save(req, if (asCopy) null else existing?.id)
                         saving = false
                         result.onSuccess {
+                            // وب بعد از ذخیره‌ی برنامه‌ی ساخته‌شده از روی درخواست، آن را
+                            // خودکار «بررسی‌شده» می‌کند (app_js.js:6899)
+                            if (requestId != null) {
+                                scope.launch { factory.appContainer.requests.markReviewed(requestId) }
+                            }
                             Toast.makeText(context, "برنامه ذخیره شد", Toast.LENGTH_LONG).show()
                             onDone()
                         }.onFailure {
@@ -324,15 +337,26 @@ fun ProgramBuilderScreen(
 @Composable
 private fun BuilderItemCard(item: BuilderItemState, onChange: (BuilderItemState) -> Unit, onDelete: () -> Unit, onSwap: () -> Unit) {
     // کارت آیتم وب (.pex-card در drawItems): تصویر با نشان مداد، نام + دکمه‌ی شعله،
-    // نام انگلیسی، شبکه‌ی ۲×۲ استپرها (تکرار/ست، تایم‌ست/وزنه) و حذف دایره‌ای قرمز
+    // نام انگلیسی، شبکه‌ی ۲×۲ استپرها (ست/تکرار، وزنه/تایم‌ست) و حذف دایره‌ای قرمز
     Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Column(
-            Modifier.fillMaxWidth().padding(end = 36.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // ظرف کارت وب (.day-items .pex-card): پس‌زمینه + حاشیه + بریدگی گوشه‌ی بالا-چپ.
+        // دکمه‌ی حذف بیرونِ ظرف می‌ماند تا بریدگی آن را نبرد.
+        PexBuilderCardContainer {
+            // چیدمان وب (.day-items .pex-top در css.css:1487 + .item-main در css.css:1488):
+            // تصویر و ستون اصلی کنار هم‌اند (Row با gap 10px) و شبکه‌ی ۲×۲ استپرها
+            // (.item-fields) داخل همان ستون، زیر عنوان است — نه زیر ردیف تصویر.
+            // ترتیب استپرها هم عین وب است (app_js.js:7053): ردیف اول ست/تکرار و
+            // ردیف دوم وزنه/تایم‌ست (در RTL فرزند اول راست است).
+            Row(
+                Modifier.fillMaxWidth().padding(end = 36.dp),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(builderTopGapDp().dp),
+            ) {
                 ItemThumbWithEditBadge(imageUrl = item.images.firstOrNull(), onEdit = onSwap)
-                Column(Modifier.weight(1f)) {
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(builderMainGapDp().dp),
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             item.nameFa?.takeIf { it.isNotBlank() } ?: item.name,
@@ -345,47 +369,47 @@ private fun BuilderItemCard(item: BuilderItemState, onChange: (BuilderItemState)
                         )
                     }
                     if (item.nameFa?.isNotBlank() == true) Text(item.name, color = PetroColors.TextMute, fontSize = 12.sp)
+                    // شبکه‌ی ۲×۲ وب (.item-fields): ردیف اول ست/تکرار، ردیف دوم وزنه/تایم‌ست
+                    val (lo, hi) = parseRepsRange(item.reps)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(builderFieldsGapDp().dp)) {
+                        BuilderStepper(
+                            value = item.sets.toString(),
+                            placeholder = "ست",
+                            onMinus = { if (item.sets > 1) onChange(item.copy(sets = item.sets - 1)) },
+                            onPlus = { onChange(item.copy(sets = item.sets + 1)) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        BuilderStepper(
+                            value = if (lo == hi) lo.toString() else "$lo-$hi",
+                            placeholder = "تکرار",
+                            onMinus = { onChange(item.copy(reps = shiftRepsRange(item.reps, -1))) },
+                            onPlus = { onChange(item.copy(reps = shiftRepsRange(item.reps, 1))) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(builderFieldsGapDp().dp)) {
+                        BuilderStepper(
+                            value = item.weightKg?.let { Formatters.weight(it) } ?: "",
+                            placeholder = "وزنه(kg)",
+                            onMinus = {
+                                val w = item.weightKg ?: return@BuilderStepper
+                                onChange(item.copy(weightKg = if (w <= 5) null else w - 5))
+                            },
+                            onPlus = { onChange(item.copy(weightKg = (item.weightKg ?: 0.0) + 5)) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        BuilderStepper(
+                            value = item.setTimeSeconds?.toString() ?: "",
+                            placeholder = "تایم ست",
+                            onMinus = {
+                                val t = item.setTimeSeconds ?: return@BuilderStepper
+                                onChange(item.copy(setTimeSeconds = if (t <= 60) null else t - 60))
+                            },
+                            onPlus = { onChange(item.copy(setTimeSeconds = (item.setTimeSeconds ?: 0) + 60)) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
-            }
-            // شبکه‌ی ۲×۲ وب (.item-fields): ردیف اول تکرار/ست، ردیف دوم تایم‌ست/وزنه
-            val (lo, hi) = parseRepsRange(item.reps)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                BuilderStepper(
-                    value = if (lo == hi) lo.toString() else "$lo-$hi",
-                    placeholder = "تکرار",
-                    onMinus = { onChange(item.copy(reps = shiftRepsRange(item.reps, -1))) },
-                    onPlus = { onChange(item.copy(reps = shiftRepsRange(item.reps, 1))) },
-                    modifier = Modifier.weight(1f),
-                )
-                BuilderStepper(
-                    value = item.sets.toString(),
-                    placeholder = "ست",
-                    onMinus = { if (item.sets > 1) onChange(item.copy(sets = item.sets - 1)) },
-                    onPlus = { onChange(item.copy(sets = item.sets + 1)) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                BuilderStepper(
-                    value = item.setTimeSeconds?.toString() ?: "",
-                    placeholder = "تایم ست",
-                    onMinus = {
-                        val t = item.setTimeSeconds ?: return@BuilderStepper
-                        onChange(item.copy(setTimeSeconds = if (t <= 60) null else t - 60))
-                    },
-                    onPlus = { onChange(item.copy(setTimeSeconds = (item.setTimeSeconds ?: 0) + 60)) },
-                    modifier = Modifier.weight(1f),
-                )
-                BuilderStepper(
-                    value = item.weightKg?.let { Formatters.weight(it) } ?: "",
-                    placeholder = "وزنه(kg)",
-                    onMinus = {
-                        val w = item.weightKg ?: return@BuilderStepper
-                        onChange(item.copy(weightKg = if (w <= 5) null else w - 5))
-                    },
-                    onPlus = { onChange(item.copy(weightKg = (item.weightKg ?: 0.0) + 5)) },
-                    modifier = Modifier.weight(1f),
-                )
             }
         }
         ItemDeleteCircleButton(

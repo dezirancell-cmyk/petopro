@@ -34,6 +34,27 @@ class MigrationTest {
         }
     }
 
+    @Test fun migrate4To5AddsSetLogColumnsKeepingLogs() {
+        helper.createDatabase("migration-test-45", 4).apply {
+            execSQL(
+                "INSERT INTO set_logs (itemId, setNumber, date, done, weightKg, repsDone, dirty, programId, dayIndex, exerciseId, orderIndex) " +
+                    "VALUES (7, 1, '2026-12-02', 1, 60.0, 10, 1, 1, 0, 3, 0)"
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("migration-test-45", 5, true, *Migrations.ALL)
+        db.query("SELECT weightKg, repsDone, rpe, setTimeSeconds, calories, painLevel, note FROM set_logs").use { c ->
+            c.moveToFirst()
+            org.junit.Assert.assertEquals(60.0, c.getDouble(0), 0.0) // ستِ قدیمی حفظ می‌شود
+            org.junit.Assert.assertEquals(10, c.getInt(1))
+            org.junit.Assert.assertTrue(c.isNull(2)) // ستون‌های جدید برای ردیف قدیمی خالی‌اند
+            org.junit.Assert.assertTrue(c.isNull(3))
+            org.junit.Assert.assertTrue(c.isNull(4))
+            org.junit.Assert.assertTrue(c.isNull(5))
+            org.junit.Assert.assertTrue(c.isNull(6))
+        }
+    }
+
     @Test fun migrate1To2KeepsOutboxAndCreatesNotifications() {
         helper.createDatabase("migration-test", 1).apply {
             execSQL(

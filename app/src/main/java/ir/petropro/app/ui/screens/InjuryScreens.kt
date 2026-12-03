@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import android.widget.Toast
 import ir.petropro.app.core.AppContainer
 import ir.petropro.app.core.Formatters
+import ir.petropro.app.core.injuryRowDate
 import ir.petropro.app.data.InjuryConversation
 import ir.petropro.app.data.Loaded
 import ir.petropro.app.domain.RoleTabs
@@ -55,6 +56,7 @@ fun InjuryListScreen(container: AppContainer, role: String?, onOpen: (Int) -> Un
     var tick by remember { mutableIntStateOf(0) }
     var state by remember { mutableStateOf<Loaded<List<InjuryReportDto>>?>(null) }
     var showNew by remember { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<InjuryReportDto?>(null) }
     LaunchedEffect(tick) { state = container.injuryRepository.list() }
 
     LazyColumn(
@@ -79,13 +81,47 @@ fun InjuryListScreen(container: AppContainer, role: String?, onOpen: (Int) -> Un
                         fontWeight = FontWeight.Bold, color = PetroColors.Text, fontSize = 16.sp,
                     )
                     Text(r.description, color = PetroColors.TextDim, fontSize = 13.sp, maxLines = 2)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Pill("وضعیت: ${r.statusFa}", PetroColors.Brand)
-                        if (r.unread) Pill("جدید", PetroColors.Yellow)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Pill("وضعیت: ${r.statusFa}", PetroColors.Brand)
+                            if (r.unread) Pill("جدید", PetroColors.Yellow)
+                            // تاریخِ ردیف وب (created_at برشِ ۱۰ نویسه)
+                            Text(injuryRowDate(r.createdAt), color = PetroColors.TextMute, fontSize = 12.sp)
+                        }
+                        TextButton(onClick = { deleteTarget = r }) { Text("حذف", color = PetroColors.Red, fontSize = 13.sp) }
                     }
                 }
             }
         }
+    }
+
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            containerColor = PetroColors.Panel,
+            title = { Text("حذف گزارش", color = PetroColors.Text) },
+            text = { Text("این گزارش حذف شود؟", color = PetroColors.TextDim) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteTarget = null
+                    scope.launch {
+                        when (val r = container.injuryRepository.delete(target.id)) {
+                            is Loaded.Data -> {
+                                Toast.makeText(context, "حذف شد", Toast.LENGTH_SHORT).show()
+                                tick++
+                            }
+                            is Loaded.Offline -> Toast.makeText(context, ONLINE_ONLY, Toast.LENGTH_LONG).show()
+                            is Loaded.Failure -> Toast.makeText(context, r.message, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }) { Text("حذف", color = PetroColors.Red) }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("انصراف", color = PetroColors.TextDim) } },
+        )
     }
 
     if (showNew) {
@@ -123,7 +159,7 @@ fun InjuryListScreen(container: AppContainer, role: String?, onOpen: (Int) -> Un
 }
 
 @Composable
-fun InjuryDetailScreen(container: AppContainer, reportId: Int) {
+fun InjuryDetailScreen(container: AppContainer, reportId: Int, role: String? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val myId = container.sessionStore.ownerUserId
@@ -131,6 +167,7 @@ fun InjuryDetailScreen(container: AppContainer, reportId: Int) {
     var state by remember { mutableStateOf<Loaded<InjuryConversation>?>(null) }
     var input by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
+    var marking by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     LaunchedEffect(tick) {
         state = container.injuryRepository.conversation(reportId)
@@ -154,6 +191,29 @@ fun InjuryDetailScreen(container: AppContainer, reportId: Int) {
                                 if (!rep.exerciseName.isNullOrBlank()) Text(rep.exerciseName, fontWeight = FontWeight.Bold, color = PetroColors.Text)
                                 Text(rep.description, color = PetroColors.TextDim, fontSize = 13.sp)
                                 Pill("وضعیت: ${rep.statusFa}", PetroColors.Brand)
+                            }
+                        }
+                        // دکمه‌ی وب برای مربی/مدیر وقتی گزارش هنوز بررسی نشده است
+                        if ((role == RoleTabs.COACH || role == RoleTabs.ADMIN) && rep.status == "pending") {
+                            item {
+                                SecondaryButton(
+                                    if (marking) "در حال ثبت…" else "علامت‌گذاری به‌عنوان بررسی‌شده",
+                                    enabled = !marking, modifier = Modifier.fillMaxWidth(),
+                                    onClick = {
+                                        marking = true
+                                        scope.launch {
+                                            when (val r = container.injuryRepository.markReviewed(reportId)) {
+                                                is Loaded.Data -> {
+                                                    Toast.makeText(context, "بررسی‌شده علامت خورد", Toast.LENGTH_SHORT).show()
+                                                    tick++
+                                                }
+                                                is Loaded.Offline -> Toast.makeText(context, ONLINE_ONLY, Toast.LENGTH_LONG).show()
+                                                is Loaded.Failure -> Toast.makeText(context, r.message, Toast.LENGTH_LONG).show()
+                                            }
+                                            marking = false
+                                        }
+                                    },
+                                )
                             }
                         }
                     }

@@ -1,5 +1,6 @@
 package ir.petropro.app.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,21 +22,25 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.petropro.app.core.DIET_GOALS
-import ir.petropro.app.core.Formatters
+import ir.petropro.app.core.dietRequestMeta
 import ir.petropro.app.network.DietPlanDto
+import ir.petropro.app.network.DietRequestDto
 import ir.petropro.app.network.UserDto
 import ir.petropro.app.ui.AthletesViewModel
 import ir.petropro.app.ui.DietBuilderViewModel
+import ir.petropro.app.ui.DietRequestsViewModel
 import ir.petropro.app.ui.ViewModelFactory
 import ir.petropro.app.ui.components.AthletePicker
 import ir.petropro.app.ui.components.EmptyState
 import ir.petropro.app.ui.components.LimeButton
+import ir.petropro.app.ui.components.MacroBars
 import ir.petropro.app.ui.components.PetroCard
 import ir.petropro.app.ui.components.Pill
 import ir.petropro.app.ui.components.SecondaryButton
@@ -48,6 +53,9 @@ fun NutritionScreen(factory: ViewModelFactory, role: String? = null) {
     val athletesVm: AthletesViewModel = viewModel(factory = factory)
     val users by athletesVm.users.collectAsStateWithLifecycle()
     val dietVm: DietBuilderViewModel = viewModel(factory = factory)
+    val dietRequestsVm: DietRequestsViewModel = viewModel(factory = factory)
+    val dietRequests by dietRequestsVm.requests.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val myId = factory.appContainer.sessionStore.ownerUserId
     val scope = rememberCoroutineScope()
 
@@ -57,6 +65,7 @@ fun NutritionScreen(factory: ViewModelFactory, role: String? = null) {
     var error by remember { mutableStateOf<String?>(null) }
     var builderPlan by remember { mutableStateOf<DietPlanDto?>(null) }
     var showNewBuilder by remember { mutableStateOf(false) }
+    var buildFromRequest by remember { mutableStateOf<DietRequestDto?>(null) }
     var deleteTarget by remember { mutableStateOf<DietPlanDto?>(null) }
     var showFoodBank by remember { mutableStateOf(false) }
 
@@ -78,16 +87,17 @@ fun NutritionScreen(factory: ViewModelFactory, role: String? = null) {
     }
     LaunchedEffect(selectedAthlete) { loadPlans() }
 
-    if (showNewBuilder || builderPlan != null) {
+    if (showNewBuilder || builderPlan != null || buildFromRequest != null) {
         DietBuilderScreen(
             factory = factory,
-            athleteId = selectedAthlete?.id ?: myId,
-            athleteName = selectedAthlete?.fullName ?: selectedAthlete?.username,
+            athleteId = buildFromRequest?.athleteId ?: selectedAthlete?.id ?: myId,
+            athleteName = buildFromRequest?.athleteName ?: selectedAthlete?.fullName ?: selectedAthlete?.username,
             existing = builderPlan,
             selfMode = false,
             role = role,
-            onDone = { showNewBuilder = false; builderPlan = null; loadPlans() },
-            onCancel = { showNewBuilder = false; builderPlan = null },
+            dietRequest = buildFromRequest,
+            onDone = { showNewBuilder = false; builderPlan = null; buildFromRequest = null; loadPlans() },
+            onCancel = { showNewBuilder = false; builderPlan = null; buildFromRequest = null },
         )
         return
     }
@@ -97,6 +107,41 @@ fun NutritionScreen(factory: ViewModelFactory, role: String? = null) {
             users = users, selectedId = selectedAthlete?.id, myId = myId,
             onSelect = { selectedAthlete = it },
         )
+        // کارت درخواست‌های تعیین برنامه غذایی وب (بالای صفحه، فقط وقتی درخواستِ در انتظار هست)
+        val pendingDietRequests = dietRequests.filter { it.status == "pending" }
+        if (pendingDietRequests.isNotEmpty()) {
+            PetroCard(Modifier.padding(top = 12.dp)) {
+                Text(
+                    "درخواست‌های تعیین برنامه غذایی (${pendingDietRequests.size})",
+                    color = PetroColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    pendingDietRequests.forEach { r ->
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(r.athleteName ?: "", color = PetroColors.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(dietRequestMeta(r), color = PetroColors.TextDim, fontSize = 13.sp)
+                            r.notes?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, color = PetroColors.TextDim, fontSize = 13.sp)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                SecondaryButton(
+                                    "بررسی و ساخت برنامه", modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        users.firstOrNull { it.id == r.athleteId }?.let { selectedAthlete = it }
+                                        buildFromRequest = r
+                                    },
+                                )
+                                TextButton(onClick = {
+                                    dietRequestsVm.markReviewed(r.id) { ok ->
+                                        if (ok) Toast.makeText(context, "درخواست بسته شد", Toast.LENGTH_SHORT).show()
+                                    }
+                                }) { Text("✕", color = PetroColors.TextDim, fontSize = 16.sp) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LimeButton(
                 "+ برنامه‌ی غذایی جدید", enabled = selectedAthlete != null,
@@ -118,26 +163,26 @@ fun NutritionScreen(factory: ViewModelFactory, role: String? = null) {
                 item { EmptyState("برای این ورزشکار برنامه‌ی غذایی ثبت نشده است.") }
             }
             items(plans, key = { it.id }) { plan ->
+                // کارت برنامه‌ی غذایی وب (dietPlanCardHtml در app_js.js:2896): عنوان + برچسب هدف
+                // + ۴ حلقه‌ی ماکرو (مقدار/هدف) + ویرایش/حذف؛ «فعال» و تعداد وعده را وب نشان نمی‌دهد
                 PetroCard {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text(plan.title, color = PetroColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             plan.goal?.let { g ->
-                                Text("هدف: ${DIET_GOALS.firstOrNull { it.first == g }?.second ?: g}", color = PetroColors.Text, fontSize = 13.sp)
+                                Pill(DIET_GOALS.firstOrNull { it.first == g }?.second ?: g, PetroColors.Green)
                             }
-                            Text(
-                                "کالری ${Formatters.faNum(plan.totals.calories)} • پروتئین ${Formatters.faNum(plan.totals.protein, 1)} • " +
-                                    "کربو ${Formatters.faNum(plan.totals.carbs, 1)} • چربی ${Formatters.faNum(plan.totals.fat, 1)}",
-                                color = PetroColors.TextDim, fontSize = 12.sp,
-                            )
-                            Text("${plan.meals.size} وعده", color = PetroColors.TextDim, fontSize = 13.sp)
                         }
-                        if (plan.active) Pill("فعال", PetroColors.Green)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SecondaryButton("ویرایش", onClick = { builderPlan = plan })
+                            TextButton(onClick = { deleteTarget = plan }) { Text("حذف", color = PetroColors.Red) }
+                        }
                     }
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SecondaryButton("ویرایش", modifier = Modifier.weight(1f), onClick = { builderPlan = plan })
-                        TextButton(onClick = { deleteTarget = plan }) { Text("حذف", color = PetroColors.Red) }
-                    }
+                    MacroBars(
+                        totals = doubleArrayOf(plan.totals.calories, plan.totals.protein, plan.totals.carbs, plan.totals.fat),
+                        targets = listOf(plan.targetCalories, plan.targetProtein, plan.targetCarbs, plan.targetFat),
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
                 }
             }
         }

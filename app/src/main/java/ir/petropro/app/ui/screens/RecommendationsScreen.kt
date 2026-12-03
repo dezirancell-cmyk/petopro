@@ -1,8 +1,11 @@
 package ir.petropro.app.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -25,6 +29,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.petropro.app.core.Formatters
+import ir.petropro.app.core.recommendationReasons
+import ir.petropro.app.core.recommendationValueLine
 import ir.petropro.app.domain.RecLabels
 import ir.petropro.app.network.RecItemDto
 import ir.petropro.app.ui.RecommendationsViewModel
@@ -34,16 +40,27 @@ import ir.petropro.app.ui.components.PetroCard
 import ir.petropro.app.ui.components.Pill
 import ir.petropro.app.ui.components.PrimaryButton
 import ir.petropro.app.ui.components.SecondaryButton
+import ir.petropro.app.ui.components.TablerIcon
 import ir.petropro.app.ui.components.petroFieldColors
 import ir.petropro.app.ui.theme.PetroColors
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-private fun show(el: JsonElement?): String {
-    val p = el as? JsonPrimitive ?: return "—"
-    val raw = p.contentOrNull ?: return "—"
-    return raw.toDoubleOrNull()?.let { Formatters.faNum(it, 1) } ?: Formatters.fa(raw)
+/** برچسبِ سبدِ وب (rec-bucket): شمارنده‌ی خام + برچسب؛ سبدِ فعال پررنگ‌تر است. */
+@Composable
+private fun RowScope.BucketPill(bucket: String, count: Int, filter: String?, onClick: () -> Unit) {
+    val color = when (bucket) {
+        "ready" -> PetroColors.Green
+        "maintain" -> PetroColors.Brand
+        "recovery_low" -> PetroColors.Red
+        "need_review" -> PetroColors.Yellow
+        else -> PetroColors.Brand
+    }
+    Pill(
+        "${RecLabels.bucket(bucket)}: $count",
+        if (filter == null || filter == bucket) color else PetroColors.TextMute,
+        Modifier.weight(1f).clickable(onClick = onClick),
+    )
 }
 
 private fun bucketColor(bucket: String) = when (bucket) {
@@ -60,7 +77,12 @@ fun RecommendationsScreen(factory: ViewModelFactory) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<RecItemDto?>(null) }
     var editText by remember { mutableStateOf("") }
+    // فیلتر سبد وب (rec-bucket): ضربه روی یک سبد فقط همان سبد را نشان می‌دهد؛ ضربه‌ی دوباره برمی‌گرداند
+    var filter by remember { mutableStateOf<String?>(null) }
     val data = ui.data
+    val visibleItems = (data?.items.orEmpty()).let { items ->
+        if (filter == null) items else items.filter { it.bucket == filter }
+    }
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -76,30 +98,52 @@ fun RecommendationsScreen(factory: ViewModelFactory) {
             PetroCard {
                 Text("پیشنهادهای در انتظار تصمیم", fontWeight = FontWeight.Bold, color = PetroColors.Text)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Pill("${RecLabels.bucket("ready")}: ${Formatters.fa(data.counts.ready.toString())}", PetroColors.Green)
-                    Pill("${RecLabels.bucket("maintain")}: ${Formatters.fa(data.counts.maintain.toString())}", PetroColors.Brand)
+                    // شمارنده‌ها عین وب خام (لاتین)‌اند؛ ضربه سبد را فیلتر می‌کند
+                    BucketPill("ready", data.counts.ready, filter) { filter = if (filter == "ready") null else "ready" }
+                    BucketPill("maintain", data.counts.maintain, filter) { filter = if (filter == "maintain") null else "maintain" }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Pill("${RecLabels.bucket("recovery_low")}: ${Formatters.fa(data.counts.recoveryLow.toString())}", PetroColors.Red)
-                    Pill("${RecLabels.bucket("need_review")}: ${Formatters.fa(data.counts.needReview.toString())}", PetroColors.Yellow)
+                    BucketPill("recovery_low", data.counts.recoveryLow, filter) { filter = if (filter == "recovery_low") null else "recovery_low" }
+                    BucketPill("need_review", data.counts.needReview, filter) { filter = if (filter == "need_review") null else "need_review" }
                 }
             }
         }
         items(data.deloadAlerts, key = { "dl-" + it.athleteId }) { a ->
             PetroCard(padding = 14) {
-                Pill("هشدار ریکاوری (Deload)", PetroColors.Red)
-                if (!a.athleteName.isNullOrBlank()) Text(a.athleteName, fontWeight = FontWeight.Bold, color = PetroColors.Text)
+                // بنر Deload وب: «نام ورزشکار — Deload توصیه می‌شود» + پیام
+                if (!a.athleteName.isNullOrBlank()) {
+                    Text("${a.athleteName} — Deload توصیه می‌شود", fontWeight = FontWeight.Bold, color = PetroColors.Text)
+                }
                 if (!a.message.isNullOrBlank()) Text(a.message, color = PetroColors.TextDim, fontSize = 13.sp)
             }
         }
-        if (data.items.isEmpty()) item { EmptyState("پیشنهاد بدون تصمیمی وجود ندارد.") }
-        items(data.items, key = { it.id }) { r ->
+        if (visibleItems.isEmpty()) item { EmptyState("پیشنهاد بدون تصمیمی وجود ندارد.") }
+        items(visibleItems, key = { it.id }) { r ->
+            var showWhy by remember { mutableStateOf(false) }
             PetroCard(padding = 14) {
-                if (!r.athleteName.isNullOrBlank()) Text(r.athleteName, color = PetroColors.TextDim, fontSize = 12.sp)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (!r.athleteName.isNullOrBlank()) Text(r.athleteName, color = PetroColors.TextDim, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    if (r.notifyCoach) TablerIcon("flag-3", tint = PetroColors.Yellow, size = 16.dp)
+                }
                 Text(r.exerciseName, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = PetroColors.Text)
                 Pill(RecLabels.type(r.type), bucketColor(r.bucket))
-                Text("مقدار فعلی: ${show(r.oldValue)}  ←  پیشنهاد: ${show(r.recommendedValue)}", color = PetroColors.Text, fontSize = 14.sp)
-                if (!r.reason.isNullOrBlank()) Text(r.reason, color = PetroColors.TextDim, fontSize = 13.sp)
+                // خط مقدار وب فقط وقتی مقدارِ قدیم و پیشنهاد فرق دارند
+                recommendationValueLine(r.oldValue, r.recommendedValue)?.let {
+                    Text(it, color = PetroColors.Text, fontSize = 14.sp)
+                }
+                val reasons = recommendationReasons(r.reason)
+                if (reasons.isNotEmpty()) {
+                    TextButton(onClick = { showWhy = !showWhy }) {
+                        Text(if (showWhy) "پنهان‌کردن دلیل" else "چرا؟", color = PetroColors.Brand, fontSize = 13.sp)
+                    }
+                    if (showWhy) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            reasons.forEach { line ->
+                                Text("• $line", color = PetroColors.TextDim, fontSize = 13.sp)
+                            }
+                        }
+                    }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PrimaryButton("تأیید", onClick = { vm.decide(r, "accepted") }, modifier = Modifier.weight(1f))
                     SecondaryButton("ویرایش", onClick = {

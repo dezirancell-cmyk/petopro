@@ -107,7 +107,13 @@ private val RANGE_LABELS = mapOf(7 to "۷ روز اخیر", 28 to "۴ هفته �
  * (overallPct فقط در «برنامه من» استفاده می‌شود) و از اینجا حذف شده‌اند.
  */
 @Composable
-fun ProgressScreen(factory: ViewModelFactory, role: String? = null, showAthletePicker: Boolean = false) {
+fun ProgressScreen(
+    factory: ViewModelFactory,
+    role: String? = null,
+    showAthletePicker: Boolean = false,
+    /** ضربه روی بدنه‌ی کاشی هفته → ویرایش هفته (مثل data-edit-week وب)؛ شعله‌ی ست‌ها مودال عضلانی را باز می‌کند */
+    onEditWeek: (WeekDto, Int?) -> Unit = { _, _ -> },
+) {
     val vm: ProgressViewModel = viewModel(factory = factory)
     val ownUi by vm.ui.collectAsStateWithLifecycle()
     val athletesVm: AthletesViewModel = viewModel(factory = factory)
@@ -137,6 +143,15 @@ fun ProgressScreen(factory: ViewModelFactory, role: String? = null, showAthleteP
 
     LaunchedEffect(selectedAthleteId) {
         vm.loadAthlete(if (viewingOther) selectedAthleteId else null)
+    }
+
+    LaunchedEffect(athletes) {
+        // ورزشکارِ انتخاب‌شده از «مدیریت کاربران» (سوابق حضور وب: RENDERERS.athletes_progress(userId))
+        val target = athletesVm.progressAthleteId
+        if (target != null && athletes.any { it.id == target }) {
+            selectedAthleteId = target
+            athletesVm.progressAthleteId = null
+        }
     }
 
     fun export(format: String) {
@@ -368,6 +383,7 @@ fun ProgressScreen(factory: ViewModelFactory, role: String? = null, showAthleteP
                             isAdmin = role == RoleTabs.ADMIN,
                             modifier = Modifier.weight(1f),
                             onOpenMuscles = { openWeekMuscles(w) },
+                            onEditWeek = { onEditWeek(w, if (viewingOther) selectedAthleteId else null) },
                             onDelete = { weekToDelete = w },
                         )
                     }
@@ -529,7 +545,7 @@ private fun PrRow(pr: PersonalRecordDto) {
 
 /** جدول عضلات وب (renderMuscleTable): نام عضله / ست / تناژ + «واحد تناژ: کیلوگرم» */
 @Composable
-private fun MuscleTable(muscles: List<MuscleVolumeDto>, maxSets: Int) {
+internal fun MuscleTable(muscles: List<MuscleVolumeDto>, maxSets: Int) {
     Column {
         Row(Modifier.fillMaxWidth()) {
             Text("نام عضله", color = PetroColors.TextDim, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -621,12 +637,14 @@ private fun HalfRingGauge(pct: Int) {
     }
 }
 
-/** کاشی موزاییک وب (.week-tile): پس‌زمینه bg-2، نیم‌رینگ، ۶ آمار، حذف فقط برای ادمین */
+/** کاشی موزاییک وب (.week-tile): پس‌زمینه bg-2، نیم‌رینگ، ۶ آمار، حذف فقط برای ادمین؛
+ * ضربه روی بدنه → ویرایش هفته (data-edit-week وب)، فقط آمار شعله → مودال عضلانی */
 @Composable
 private fun WeekTile(
     w: WeekDto,
     isAdmin: Boolean,
     onOpenMuscles: () -> Unit,
+    onEditWeek: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -635,7 +653,7 @@ private fun WeekTile(
             .clip(RoundedCornerShape(14.dp))
             .background(PetroColors.Bg2)
             .border(BorderStroke(1.dp, PetroColors.Border), RoundedCornerShape(14.dp))
-            .clickable(onClick = onOpenMuscles)
+            .clickable(onClick = onEditWeek)
             .padding(top = 10.dp, bottom = 8.dp, start = 6.dp, end = 6.dp),
         contentAlignment = Alignment.TopCenter,
     ) {

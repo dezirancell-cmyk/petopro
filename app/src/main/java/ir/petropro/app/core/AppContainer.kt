@@ -11,7 +11,10 @@ import ir.petropro.app.data.LibraryRepository
 import ir.petropro.app.data.InjuryRepository
 import ir.petropro.app.data.NotificationRepository
 import ir.petropro.app.data.PlanningRepository
+import ir.petropro.app.data.AiAuditRepository
 import ir.petropro.app.data.AiCoachRepository
+import ir.petropro.app.data.CoachAssistantRepository
+import ir.petropro.app.data.LearningRepository
 import ir.petropro.app.data.BrandingRepository
 import ir.petropro.app.data.RequestRepository
 import ir.petropro.app.data.SuggestRepository
@@ -21,6 +24,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import ir.petropro.app.data.ReadCacheRepository
 import ir.petropro.app.data.RecommendationRepository
+import ir.petropro.app.data.PanelPlansRepository
+import ir.petropro.app.data.SettingsRepository
 import ir.petropro.app.notifications.PushManager
 import ir.petropro.app.notifications.ReminderScheduler
 import ir.petropro.app.data.ProgramRepository
@@ -56,11 +61,16 @@ class AppContainer(context: Context) {
     val branding = BrandingRepository(network.api, sessionStore, mediaCache)
     val recommendations = RecommendationRepository(database, network.json)
     val aiCoach = AiCoachRepository(network.api)
+    val coachAssistantRepository = CoachAssistantRepository(network.api)
     val bodyAnalysis = BodyAnalysisRepository(network.api, readCache)
     val requests = RequestRepository(network.api, readCache)
     val planningRepository = PlanningRepository(network.api, readCache)
     val dietRepository = DietRepository(network.api, readCache)
     val athletesRepository = AthletesRepository(network.api)
+    val learningRepository = LearningRepository(network.api)
+    val aiAuditRepository = AiAuditRepository(network.api)
+    val panelPlansRepository = PanelPlansRepository(network.api)
+    val settingsRepository = SettingsRepository(network.api)
     val suggestRepository = SuggestRepository(network.api)
     val waterRepository = WaterRepository(appContext)
     val exportRepository = ExportRepository(network.api)

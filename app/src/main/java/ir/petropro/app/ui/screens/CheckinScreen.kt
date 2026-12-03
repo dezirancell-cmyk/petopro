@@ -48,13 +48,14 @@ import ir.petropro.app.core.DELOAD_SIGNAL_LABELS
 import ir.petropro.app.core.Formatters
 import ir.petropro.app.core.READINESS_FIELDS
 import ir.petropro.app.core.TimeUtils
-import ir.petropro.app.core.faWeekdayShort
 import ir.petropro.app.database.CheckinEntity
 import ir.petropro.app.ui.CheckinViewModel
 import ir.petropro.app.ui.ReadinessViewModel
 import ir.petropro.app.ui.ViewModelFactory
 import ir.petropro.app.ui.components.PetroCard
+import ir.petropro.app.ui.components.ReadinessTrendCard
 import ir.petropro.app.ui.components.TablerIcon
+import ir.petropro.app.ui.components.hexColor
 import ir.petropro.app.ui.theme.PetroColors
 
 /**
@@ -125,43 +126,7 @@ fun CheckinScreen(factory: ViewModelFactory) {
         // روند ۱۴ روزه‌ی وب (readinessTrendHtml): میله با رنگ سرور + حرف روز هفته
         if (trend.isNotEmpty()) {
             item {
-                PetroCard {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TablerIcon("chart-bar", tint = PetroColors.TextDim, size = 20.dp)
-                        Text("روندِ آمادگی", fontWeight = FontWeight.Bold, color = PetroColors.Text, fontSize = 15.sp)
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().height(54.dp + 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        for ((i, d) in trend.withIndex()) {
-                            val isToday = i == trend.size - 1
-                            Column(
-                                Modifier.weight(1f),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Box(
-                                    Modifier.height(54.dp).fillMaxWidth(),
-                                    contentAlignment = Alignment.BottomCenter,
-                                ) {
-                                    val h = if (d.score != null) (d.score * 54 / 100).coerceAtLeast(6) else 4
-                                    Box(
-                                        Modifier.width(14.dp).height(h.dp)
-                                            .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
-                                            .background(if (d.score != null) hexColor(d.color) else PetroColors.Border),
-                                    )
-                                }
-                                Text(
-                                    faWeekdayShort(d.date),
-                                    fontSize = 10.sp,
-                                    color = if (isToday) PetroColors.Brand else PetroColors.TextMute,
-                                    fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.Normal,
-                                )
-                            }
-                        }
-                    }
-                }
+                ReadinessTrendCard(days = trend)
             }
         }
 
@@ -429,15 +394,6 @@ private fun DeloadBanner(message: String?, signals: Map<String, Boolean>) {
                 }
             }
         }
-    }
-}
-
-private fun hexColor(hex: String?): Color {
-    return try {
-        val clean = hex?.removePrefix("#") ?: return PetroColors.Brand
-        if (clean.length == 6) Color(("FF$clean").toLong(16).toInt()) else PetroColors.Brand
-    } catch (e: Exception) {
-        PetroColors.Brand
     }
 }
 

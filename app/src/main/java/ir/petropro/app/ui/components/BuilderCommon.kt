@@ -6,10 +6,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,7 +32,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.petropro.app.core.BUILDER_THUMB_ASPECT_H
+import ir.petropro.app.core.BUILDER_THUMB_ASPECT_W
 import ir.petropro.app.core.Formatters
+import ir.petropro.app.core.builderThumbBadgeHeightDp
+import ir.petropro.app.core.builderThumbBadgeWidthDp
+import ir.petropro.app.core.builderThumbWidthDp
 import ir.petropro.app.network.UserDto
 import ir.petropro.app.ui.theme.PetroColors
 
@@ -104,7 +113,9 @@ fun BuilderStepper(
 }
 
 /** تصویر حرکت در کارت سازنده‌ی وب (.item-thumb-editable): نشان مداد گوشه‌ی بالا-راست تصویر؛
- *  ضربه روی تصویر = تغییر حرکت */
+ *  ضربه روی تصویر = تغییر حرکت. اندازه‌ی وب ۱۲۶px با نسبت ۱۱۲/۱۳۴ است (css.css:1424)
+ *  و با زوم ۰٫۹ کارت می‌شود ۱۱۳dp (core/BuilderLayout.kt)؛ نشان ویرایش هم ۲۸×۲۶px وب
+ *  با همان زوم است (۲۵×۲۳dp). */
 @Composable
 fun ItemThumbWithEditBadge(
     imageUrl: String?,
@@ -112,22 +123,25 @@ fun ItemThumbWithEditBadge(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier.size(56.dp, 68.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xFFEEF1F6))
+        modifier
+            .width(builderThumbWidthDp().dp)
+            .aspectRatio(BUILDER_THUMB_ASPECT_W.toFloat() / BUILDER_THUMB_ASPECT_H)
+            .clip(RoundedCornerShape(13.dp)).background(Color(0xFF0C1120))
             .clickable(onClick = onEdit),
         contentAlignment = Alignment.Center,
     ) {
         AssetImage(
             imageUrl,
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxSize(),
             fallback = { TablerIcon("barbell", tint = PetroColors.TextMute, size = 24.dp) },
         )
         Box(
-            Modifier.align(Alignment.TopEnd).size(28.dp, 26.dp)
+            Modifier.align(Alignment.TopEnd).size(builderThumbBadgeWidthDp().dp, builderThumbBadgeHeightDp().dp)
                 .clip(RoundedCornerShape(topStart = 0.dp, topEnd = 13.dp, bottomEnd = 0.dp, bottomStart = 11.dp))
                 .background(PetroColors.Bg),
             contentAlignment = Alignment.Center,
         ) {
-            TablerIcon("edit", tint = PetroColors.Brand, size = 14.dp)
+            TablerIcon("edit", tint = PetroColors.Brand, size = 13.dp)
         }
     }
 }
@@ -147,13 +161,50 @@ fun WarmupToggleButton(active: Boolean, onToggle: () -> Unit, modifier: Modifier
     }
 }
 
-/** دکمه‌ی حذف وب (.item-del): دایره‌ی قرمز ۳۴dp گوشه‌ی بالا-چپ کارت */
+/** فاصله‌ی داخلی کارت آیتم سازنده‌ی وب (.day-items .pex-card: padding 10px 6px) — با زوم ۰٫۹ وب. */
+val PexBuilderCardPadding = PaddingValues(horizontal = 5.dp, vertical = 9.dp)
+
+/**
+ * ظرف کارت آیتم سازنده‌ی وب (.day-items .pex-card): پس‌زمینه‌ی bg-2، حاشیه و بریدگیِ
+ * گوشه‌ی بالا-چپ (همان PexNotchShape کارت تمرین). دکمه‌ی حذف، هم‌خانواده‌ی بریدگی است و
+ * بیرونِ این ظرف می‌ماند تا بریدگی آن را نبرد.
+ */
+@Composable
+fun PexBuilderCardContainer(content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(PexNotchShape)
+            .background(PetroColors.Bg2, PexNotchShape)
+            .border(1.dp, Color.White.copy(alpha = 0.14f), PexNotchShape)
+            .padding(PexBuilderCardPadding)
+    ) {
+        content()
+    }
+}
+
+/** دکمه‌ی حذف وب (.item-del): دایره‌ی قرمز ۳۴dp گوشه‌ی بالا-چپ کارت با آیکن سفید */
 @Composable
 fun ItemDeleteCircleButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier.size(34.dp)
             .clip(RoundedCornerShape(99.dp))
+            .background(PetroColors.Red)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        TablerIcon("trash", tint = Color.White, size = 14.dp)
+    }
+}
+
+/** دکمه‌ی حذف خطر وب (.btn.btn-danger): پس‌زمینه‌ی قرمز کم‌رنگ + حاشیه‌ی قرمز + آیکن قرمز */
+@Composable
+fun DangerIconButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(34.dp)
+            .clip(RoundedCornerShape(8.dp))
             .background(PetroColors.Red.copy(alpha = 0.12f))
+            .border(1.dp, PetroColors.Red.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

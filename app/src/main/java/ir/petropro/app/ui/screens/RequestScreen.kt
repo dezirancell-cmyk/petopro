@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.petropro.app.core.Formatters
 import ir.petropro.app.core.POSTURE_PROBLEMS
+import ir.petropro.app.core.programRequestSummaryText
 import ir.petropro.app.domain.RoleTabs
 import ir.petropro.app.network.CorrectivePicksRequest
 import ir.petropro.app.network.DietRequestCreateRequest
@@ -527,6 +528,7 @@ private fun StaffRequestsList(factory: ViewModelFactory, vm: RequestsViewModel, 
             existing = null,
             prefilledTitle = "برنامه تمرینی ${r.athleteName ?: ""}",
             prefilledNotes = programRequestSummaryText(r),
+            requestId = r.id,
             onDone = { buildProgram = null },
             onCancel = { buildProgram = null },
         )
@@ -631,23 +633,6 @@ private fun StaffRequestsList(factory: ViewModelFactory, vm: RequestsViewModel, 
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("انصراف", color = PetroColors.TextDim) } },
         )
     }
-}
-
-/** خلاصه‌ی متنی درخواست (programRequestSummaryText وب، app_js.js:6838) برای یادداشت برنامه‌ی ساخته‌شده */
-private fun programRequestSummaryText(r: ProgramRequestDto): String {
-    val parts = listOfNotNull(
-        (r.goalFa ?: r.goal).takeIf { it.isNotBlank() }?.let { "هدف: $it" },
-        (r.experienceFa ?: r.experience).takeIf { it.isNotBlank() }?.let { "سابقه: $it" },
-        r.daysPerWeek?.let { "روز در هفته: $it" },
-        r.sessionTimeFa?.let { "زمان جلسه: $it" },
-        r.trainingPriorityFa?.let { "اولویت: $it" },
-        r.movementPreferenceFa?.let { "ترجیح حرکات: $it" },
-        r.equipmentFa.takeIf { it.isNotEmpty() }?.let { "تجهیزات: ${it.joinToString("، ")}" },
-        r.limitationsFa.takeIf { it.isNotEmpty() }?.let { "محدودیت‌ها: ${it.joinToString("، ")}" },
-        r.healthStatusFa?.let { "سلامت: $it" },
-        r.notes?.takeIf { it.isNotBlank() }?.let { "توضیحات: $it" },
-    )
-    return parts.joinToString("\n")
 }
 
 @Composable

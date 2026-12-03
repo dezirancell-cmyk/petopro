@@ -7,6 +7,7 @@ import ir.petropro.app.core.Corrective
 import ir.petropro.app.data.LibraryRepository
 import ir.petropro.app.data.LibrarySyncOutcome
 import ir.petropro.app.database.DoneMedia
+import ir.petropro.app.network.LibraryDto
 import ir.petropro.app.network.LibraryExerciseDto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,6 +23,8 @@ data class LibraryFilters(
     val favoritesOnly: Boolean = false,
     /** فقط حرکات اصلاحی (همان فیلتر نامِ وب روی کتابخانه‌ی Exercises Dataset) */
     val correctiveOnly: Boolean = false,
+    /** کتابخانه‌ی انتخاب‌شده از انتخاب‌گر وب (کلیدِ source؛ null = همه) */
+    val source: String? = null,
 )
 
 data class LibraryUi(
@@ -40,6 +43,8 @@ data class LibraryUi(
     val correctiveCount: Int = 0,
     val syncing: Boolean = false,
     val message: String? = null,
+    /** کتابخانه‌ها از GET /api/exercises/libraries (انتخاب‌گر وب)؛ خالی = آفلاین */
+    val libraries: List<LibraryDto> = emptyList(),
 )
 
 class LibraryViewModel(c: AppContainer) : ViewModel() {
@@ -50,6 +55,8 @@ class LibraryViewModel(c: AppContainer) : ViewModel() {
     private val loaded = MutableStateFlow(false)
     private val syncing = MutableStateFlow(false)
     private val message = MutableStateFlow<String?>(null)
+    /** کتابخانه‌های سرور برای انتخاب‌گر (renderLibrarySelector وب) */
+    private val libraries = MutableStateFlow<List<LibraryDto>>(emptyList())
 
     // combine وب‌کار ۶+ فلو را در این نسخه‌ی کامپایلر نمی‌پذیرد (۲ تا ۵ فلو درست کار می‌کند)؛
     // پس ۹ فلو را در دو گروه ۵ و ۴ تایی ترکیب می‌کنیم.
@@ -70,14 +77,17 @@ class LibraryViewModel(c: AppContainer) : ViewModel() {
 
     val ui: StateFlow<LibraryUi> = combine(
         combine(
-            repo.exercises,
-            c.mediaCache.observeDone(),
-            filters,
-            c.mediaCache.observeLibraryDoneCount(),
-            c.mediaCache.observeLibraryTotalCount(),
-        ) { exercises, done, f, mediaDone, mediaTotal ->
-            LibraryMain(exercises, done, f, mediaDone, mediaTotal)
-        },
+            combine(
+                repo.exercises,
+                c.mediaCache.observeDone(),
+                filters,
+                c.mediaCache.observeLibraryDoneCount(),
+                c.mediaCache.observeLibraryTotalCount(),
+            ) { exercises, done, f, mediaDone, mediaTotal ->
+                LibraryMain(exercises, done, f, mediaDone, mediaTotal)
+            },
+            libraries,
+        ) { main, libs -> main to libs },
         combine(
             repo.lastSyncMillis,
             loaded,
@@ -86,7 +96,9 @@ class LibraryViewModel(c: AppContainer) : ViewModel() {
         ) { lastSync, isLoaded, isSyncing, msg ->
             LibraryMeta(lastSync, isLoaded, isSyncing, msg)
         },
-    ) { main, meta ->
+    ) { mainAndLibs, meta ->
+        val main = mainAndLibs.first
+        val libs = mainAndLibs.second
         val doneMap = main.done.filter { it.localPath != null }.associate { it.url to it.localPath!! }
         LibraryUi(
             all = main.exercises,
@@ -103,6 +115,7 @@ class LibraryViewModel(c: AppContainer) : ViewModel() {
             correctiveCount = main.exercises.count { Corrective.isCorrectiveName(it.name) },
             syncing = meta.syncing,
             message = meta.message,
+            libraries = libs,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUi())
 
@@ -110,6 +123,19 @@ class LibraryViewModel(c: AppContainer) : ViewModel() {
         viewModelScope.launch {
             repo.load()
             loaded.value = true
+        }
+        refreshLibraries()
+    }
+
+    /** فهرست کتابخانه‌ها از سرور؛ آفلاین بی‌صدا خالی می‌ماند و انتخاب‌گر پنهان می‌شود */
+    fun refreshLibraries() {
+        viewModelScope.launch {
+            try {
+                val r = c.network.api.exerciseLibraries()
+                if (r.isSuccessful) libraries.value = r.body()?.libraries.orEmpty()
+            } catch (e: Exception) {
+                // آفلاین: انتخاب‌گر نشان داده نمی‌شود
+            }
         }
     }
 
@@ -131,6 +157,11 @@ class LibraryViewModel(c: AppContainer) : ViewModel() {
 
     fun toggleCorrectiveOnly() {
         filters.value = filters.value.copy(correctiveOnly = !filters.value.correctiveOnly)
+    }
+
+    /** انتخاب کتابخانه از انتخاب‌گر وب (ضربه‌ی دوباره = برگشت به همه) */
+    fun setSource(source: String?) {
+        filters.value = filters.value.copy(source = source)
     }
 
     fun clearFilters() {
@@ -165,7 +196,8 @@ class LibraryViewModel(c: AppContainer) : ViewModel() {
         internal fun filterExercises(all: List<LibraryExerciseDto>, f: LibraryFilters): List<LibraryExerciseDto> {
             val q = f.query.trim()
             return all.filter { ex ->
-                (f.muscle == null || ex.primaryMusclesFa.contains(f.muscle) || ex.primaryMuscles.contains(f.muscle)) &&
+                (f.source == null || ex.source == f.source) &&
+                    (f.muscle == null || ex.primaryMusclesFa.contains(f.muscle) || ex.primaryMuscles.contains(f.muscle)) &&
                     (f.equipment == null || ex.equipmentFa == f.equipment || ex.equipment == f.equipment) &&
                     (!f.favoritesOnly || ex.isFavorite) &&
                     (!f.correctiveOnly || Corrective.isCorrectiveName(ex.name)) &&

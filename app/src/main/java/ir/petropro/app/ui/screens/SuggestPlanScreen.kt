@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.petropro.app.core.DietGauges
 import ir.petropro.app.core.Formatters
+import ir.petropro.app.core.builderFieldsGapDp
+import ir.petropro.app.core.builderMainGapDp
+import ir.petropro.app.core.builderTopGapDp
 import ir.petropro.app.network.SuggestDietDto
 import ir.petropro.app.network.SuggestDietItemDto
 import ir.petropro.app.network.SuggestTrainingDto
@@ -46,6 +49,7 @@ import ir.petropro.app.ui.components.MacroBars
 import ir.petropro.app.ui.components.MealHeadBar
 import ir.petropro.app.ui.components.MealKcalChip
 import ir.petropro.app.ui.components.PetroCard
+import ir.petropro.app.ui.components.PexBuilderCardContainer
 import ir.petropro.app.ui.components.SecondaryButton
 import ir.petropro.app.ui.components.TablerIcon
 import ir.petropro.app.ui.components.WarmupToggleButton
@@ -225,19 +229,28 @@ fun SuggestPlanScreen(
                                     training = draft.copy(days = newDays)
                                 }
                                 // کارت آیتم وب (.pex-card در baSuggest): تصویر با نشان مداد،
-                                // نام + دکمه‌ی شعله، نام انگلیسی، شبکه‌ی ۲×۲ استپرها (تکرار/ست، تایم‌ست/وزنه)
+                                // نام + دکمه‌ی شعله، نام انگلیسی، شبکه‌ی ۲×۲ استپرها (ست/تکرار، وزنه/تایم‌ست)
                                 // و دکمه‌ی حذف دایره‌ای قرمز گوشه‌ی بالا-چپ کارت
                                 Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                                    Column(
-                                        Modifier.fillMaxWidth().padding(end = 36.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    // ظرف کارت وب (.pex-card در baSuggest): پس‌زمینه + حاشیه + بریدگی.
+                                    PexBuilderCardContainer {
+                                        // چیدمان وب (.day-items .pex-top در css.css:1487): تصویر و
+                                        // ستون اصلی کنار هم‌اند و شبکه‌ی ۲×۲ استپرها (.item-fields)
+                                        // داخل همان ستون، زیر عنوان است — نه زیر ردیف تصویر.
+                                        // ترتیب استپرها عین وب است (app_js.js:8617): ست/تکرار، وزنه/تایم‌ست.
+                                        Row(
+                                            Modifier.fillMaxWidth().padding(end = 36.dp),
+                                            verticalAlignment = Alignment.Top,
+                                            horizontalArrangement = Arrangement.spacedBy(builderTopGapDp().dp),
+                                        ) {
                                             ItemThumbWithEditBadge(
                                                 imageUrl = item.images.firstOrNull(),
                                                 onEdit = { swapTarget = Triple(dayIndex, itemIndex, 0) },
                                             )
-                                            Column(Modifier.weight(1f)) {
+                                            Column(
+                                                Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(builderMainGapDp().dp),
+                                            ) {
                                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                     Text(
                                                         item.nameFa?.takeIf { it.isNotBlank() } ?: item.name,
@@ -251,47 +264,47 @@ fun SuggestPlanScreen(
                                                 }
                                                 Text(item.name, color = PetroColors.TextDim, fontSize = 11.sp)
                                                 item.muscleFa?.let { Text(it, color = PetroColors.TextDim, fontSize = 12.sp) }
+                                                // شبکه‌ی ۲×۲ وب (.item-fields): ردیف اول ست/تکرار، ردیف دوم وزنه/تایم‌ست
+                                                val (lo, hi) = parseRepsRange(item.reps)
+                                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(builderFieldsGapDp().dp)) {
+                                                    BuilderStepper(
+                                                        value = item.sets.toString(),
+                                                        placeholder = "ست",
+                                                        onMinus = { if (item.sets > 1) updateItem(item.copy(sets = item.sets - 1)) },
+                                                        onPlus = { updateItem(item.copy(sets = item.sets + 1)) },
+                                                        modifier = Modifier.weight(1f),
+                                                    )
+                                                    BuilderStepper(
+                                                        value = if (lo == hi) lo.toString() else "$lo-$hi",
+                                                        placeholder = "تکرار",
+                                                        onMinus = { updateItem(item.copy(reps = shiftRepsRange(item.reps, -1))) },
+                                                        onPlus = { updateItem(item.copy(reps = shiftRepsRange(item.reps, 1))) },
+                                                        modifier = Modifier.weight(1f),
+                                                    )
+                                                }
+                                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(builderFieldsGapDp().dp)) {
+                                                    BuilderStepper(
+                                                        value = item.weightKg?.let { Formatters.weight(it) } ?: "",
+                                                        placeholder = "وزنه(kg)",
+                                                        onMinus = {
+                                                            val w = item.weightKg ?: return@BuilderStepper
+                                                            updateItem(item.copy(weightKg = if (w <= 5) null else w - 5))
+                                                        },
+                                                        onPlus = { updateItem(item.copy(weightKg = (item.weightKg ?: 0.0) + 5)) },
+                                                        modifier = Modifier.weight(1f),
+                                                    )
+                                                    BuilderStepper(
+                                                        value = item.setTimeSeconds?.toString() ?: "",
+                                                        placeholder = "تایم ست",
+                                                        onMinus = {
+                                                            val t = item.setTimeSeconds ?: return@BuilderStepper
+                                                            updateItem(item.copy(setTimeSeconds = if (t <= 60) null else t - 60))
+                                                        },
+                                                        onPlus = { updateItem(item.copy(setTimeSeconds = (item.setTimeSeconds ?: 0) + 60)) },
+                                                        modifier = Modifier.weight(1f),
+                                                    )
+                                                }
                                             }
-                                        }
-                                        // شبکه‌ی ۲×۲ وب (.item-fields): ردیف اول تکرار/ست، ردیف دوم تایم‌ست/وزنه
-                                        val (lo, hi) = parseRepsRange(item.reps)
-                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            BuilderStepper(
-                                                value = if (lo == hi) lo.toString() else "$lo-$hi",
-                                                placeholder = "تکرار",
-                                                onMinus = { updateItem(item.copy(reps = shiftRepsRange(item.reps, -1))) },
-                                                onPlus = { updateItem(item.copy(reps = shiftRepsRange(item.reps, 1))) },
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                            BuilderStepper(
-                                                value = item.sets.toString(),
-                                                placeholder = "ست",
-                                                onMinus = { if (item.sets > 1) updateItem(item.copy(sets = item.sets - 1)) },
-                                                onPlus = { updateItem(item.copy(sets = item.sets + 1)) },
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                        }
-                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            BuilderStepper(
-                                                value = item.setTimeSeconds?.toString() ?: "",
-                                                placeholder = "تایم ست",
-                                                onMinus = {
-                                                    val t = item.setTimeSeconds ?: return@BuilderStepper
-                                                    updateItem(item.copy(setTimeSeconds = if (t <= 60) null else t - 60))
-                                                },
-                                                onPlus = { updateItem(item.copy(setTimeSeconds = (item.setTimeSeconds ?: 0) + 60)) },
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                            BuilderStepper(
-                                                value = item.weightKg?.let { Formatters.weight(it) } ?: "",
-                                                placeholder = "وزنه(kg)",
-                                                onMinus = {
-                                                    val w = item.weightKg ?: return@BuilderStepper
-                                                    updateItem(item.copy(weightKg = if (w <= 5) null else w - 5))
-                                                },
-                                                onPlus = { updateItem(item.copy(weightKg = (item.weightKg ?: 0.0) + 5)) },
-                                                modifier = Modifier.weight(1f),
-                                            )
                                         }
                                     }
                                     ItemDeleteCircleButton(

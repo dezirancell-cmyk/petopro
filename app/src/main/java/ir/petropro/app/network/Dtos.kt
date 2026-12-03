@@ -2,6 +2,7 @@ package ir.petropro.app.network
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
@@ -26,11 +27,16 @@ data class UserDto(
     @SerialName("role_fa") val roleFa: String? = null,
     @SerialName("panel_sub_days_remaining") val panelSubDaysRemaining: Int? = null,
     @SerialName("panel_sub_days") val panelSubDays: Int? = null,
+    @SerialName("panel_sub_days_start") val panelSubDaysStart: String? = null,
     @SerialName("membership_days_remaining") val membershipDaysRemaining: Int? = null,
     @SerialName("membership_days") val membershipDays: Int? = null,
     @SerialName("membership_sessions") val membershipSessions: Int? = null,
     @SerialName("membership_sessions_total") val membershipSessionsTotal: Int? = null,
     @SerialName("self_checkin_allowed") val selfCheckinAllowed: Boolean? = null,
+    val active: Boolean = true,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("invited_by_name") val invitedByName: String? = null,
+    @SerialName("invited_count") val invitedCount: Int? = null,
 )
 
 @Serializable
@@ -141,6 +147,9 @@ data class SetDoneDto(
     @SerialName("reps_done") val repsDone: Int? = null,
     val rpe: Int? = null,
     val note: String? = null,
+    @SerialName("set_time_seconds") val setTimeSeconds: Int? = null,
+    val calories: Double? = null,
+    @SerialName("pain_level") val painLevel: Int? = null,
 )
 
 @Serializable
@@ -157,6 +166,9 @@ data class SetLogRequest(
     @SerialName("reps_done") val repsDone: Int? = null,
     val rpe: Int? = null,
     val note: String? = null,
+    @SerialName("set_time_seconds") val setTimeSeconds: Int? = null,
+    val calories: Double? = null,
+    @SerialName("pain_level") val painLevel: Int? = null,
     @SerialName("client_ts") val clientTs: String,
     @SerialName("program_id") val programId: Int? = null,
     @SerialName("day_index") val dayIndex: Int? = null,
@@ -447,7 +459,7 @@ data class RecItemDto(
     val bucket: String = "",
     @SerialName("old_value") val oldValue: JsonElement? = null,
     @SerialName("recommended_value") val recommendedValue: JsonElement? = null,
-    val reason: String? = null,
+    val reason: JsonElement? = null,
     val confidence: JsonElement? = null,
     @SerialName("notify_coach") val notifyCoach: Boolean = false,
     @SerialName("session_date") val sessionDate: String? = null,
@@ -835,6 +847,55 @@ data class DietRequestCreateRequest(
 @Serializable
 data class RequestStatusRequest(val status: String)
 
+/** یک درخواست برنامه‌ی غذایی — دقیقاً فیلدهای diet_request_public سرور (app_py.py:6657) */
+@Serializable
+data class DietRequestDto(
+    val id: Int = 0,
+    @SerialName("athlete_id") val athleteId: Int = 0,
+    @SerialName("athlete_name") val athleteName: String? = null,
+    @SerialName("coach_id") val coachId: Int? = null,
+    val weight: Double = 0.0,
+    val height: Double = 0.0,
+    val age: Int = 0,
+    val gender: String = "",
+    /** سطح فعالیت «1» تا «5» (سرور رشته ذخیره می‌کند، app_py.py:6721) */
+    val activity: String = "",
+    val goal: String = "",
+    @SerialName("is_athlete") val isAthlete: Boolean = false,
+    val hypothyroid: Boolean = false,
+    val notes: String? = null,
+    val status: String = "",
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+@Serializable
+data class DietRequestsResponse(
+    val ok: Boolean = false,
+    val requests: List<DietRequestDto> = emptyList(),
+)
+
+/** یک کتابخانه‌ی حرکات — GET /api/exercises/libraries (app_py.py:4631) */
+@Serializable
+data class LibraryDto(
+    val key: String = "",
+    @SerialName("label_fa") val labelFa: String? = null,
+    @SerialName("desc_fa") val descFa: String? = null,
+    val license: String? = null,
+    val animated: Boolean = false,
+    val count: Int = 0,
+    @SerialName("synced_at") val syncedAt: String? = null,
+    val enabled: Boolean = true,
+    val custom: Boolean = false,
+    val manual: Boolean = false,
+    @SerialName("pending_translation") val pendingTranslation: Int = 0,
+)
+
+@Serializable
+data class LibrariesResponse(
+    val ok: Boolean = false,
+    val libraries: List<LibraryDto> = emptyList(),
+)
+
 // ---------------- نسخه‌ی ۰٫۱۳: سازنده‌ها، پیشنهاد برنامه، اصلاحی، انتخاب ورزشکار ----------------
 
 /** بدنه‌ی ساخت/ویرایش برنامه‌ی تمرینی (POST/PUT /api/programs) — سرور روزها را کامل جایگزین می‌کند */
@@ -1065,6 +1126,67 @@ data class CorrectivePicksRequest(
 @Serializable
 data class UsersResponse(val ok: Boolean = false, val users: List<UserDto> = emptyList())
 
+/** مربی فعال — GET /api/coaches وب (برای انتخاب مربی در مودال کاربر، فقط مدیر) */
+@Serializable
+data class CoachDto(
+    val id: Int,
+    @SerialName("full_name") val fullName: String = "",
+)
+
+@Serializable
+data class CoachesResponse(val ok: Boolean = false, val coaches: List<CoachDto> = emptyList())
+
+/** لینک دعوت شخصی مربی/مدیر — GET /api/my-invite-link وب */
+@Serializable
+data class InviteLinkResponse(
+    val ok: Boolean = false,
+    val token: String? = null,
+    val path: String? = null,
+    @SerialName("used_count") val usedCount: Int = 0,
+    @SerialName("invited_count") val invitedCount: Int = 0,
+)
+
+/** یک ردیف تاریخچه‌ی جلسات — GET /api/users/{id}/checkins وب */
+@Serializable
+data class UserCheckinRowDto(
+    val id: Int = 0,
+    @SerialName("checkin_at") val checkinAt: String = "",
+    @SerialName("recorded_by_name") val recordedByName: String? = null,
+)
+
+@Serializable
+data class UserCheckinsResponse(val ok: Boolean = false, val checkins: List<UserCheckinRowDto> = emptyList())
+
+/**
+ * ساخت/ویرایش کاربر (POST /api/users و PUT /api/users/{id} وب).
+ * فیلدهای null در JSON حذف می‌شوند (explicitNulls=false در ApiJson) — مثل وب که
+ * فقط فیلدهای مجازِ هر نقش را می‌فرستد؛ برای مربی: username/full_name/panel_sub_days/
+ * password/active، و role/coach_id/membership فقط برای مدیر.
+ */
+@Serializable
+/**
+ * ساخت/ویرایش کاربر — POST /api/users و PUT /api/users/{id} وب.
+ * نکته‌ی مهم (app_py.py): سرور بین «کلید نیست» و «کلید با مقدار null» فرق می‌گذارد؛
+ * مثلاً panel_sub_days اگر اصلاً فرستاده نشود در ساخت پیش‌فرض ۷ روز می‌گیرد، ولی
+ * اگر صراحتاً null فرستاده شود نامحدود می‌شود؛ در ویرایش هم null یعنی پاک‌کردنِ
+ * مقدار (و شروع دوباره‌ی شمارش). explicitNulls کلیدهایی است که باید صراحتاً null
+ * فرستاده شوند (مخزن آن‌ها را به‌صورت JsonNull می‌فرستد؛ بقیه‌ی nullها حذف می‌شوند).
+ */
+@Serializable
+data class UserUpsertRequest(
+    val username: String? = null,
+    val role: String? = null,
+    @SerialName("full_name") val fullName: String? = null,
+    @SerialName("panel_sub_days") val panelSubDays: Int? = null,
+    val password: String? = null,
+    val active: Boolean? = null,
+    @SerialName("coach_id") val coachId: Int? = null,
+    @SerialName("membership_days") val membershipDays: Int? = null,
+    @SerialName("membership_sessions") val membershipSessions: Int? = null,
+    @SerialName("self_checkin_allowed") val selfCheckinAllowed: Boolean? = null,
+    @Transient val explicitNulls: Set<String> = emptySet(),
+)
+
 /** جزئیات هفته برای مودال عضلانی (GET /api/weeks/{id}) — عکس لحظه‌ای muscle_data */
 @Serializable
 data class WeekDetailDto(
@@ -1074,6 +1196,8 @@ data class WeekDetailDto(
     @SerialName("total_sets") val totalSets: Int? = null,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("body_weight_kg") val bodyWeightKg: Double? = null,
+    /** ست‌های تیک‌خورده‌ی هفته (فقط در ویرایش هفته استفاده می‌شود؛ در مودال عضلانی نادیده گرفته می‌شود) */
+    val done: List<SetDoneDto> = emptyList(),
     val muscles: List<MuscleVolumeDto> = emptyList(),
     @SerialName("max_sets") val maxSets: Int = 0,
     val gender: String? = null,
@@ -1180,3 +1304,301 @@ data class PlanningSaveRequest(
 /** کپی برنامه‌ی روزانه (POST /api/myplanning/{id}/duplicate) */
 @Serializable
 data class PlanningNameRequest(val name: String)
+
+/** یادگیریِ داده‌محور (مدیر) — GET /api/learning/insights وب (compute_learning_insights). */
+@Serializable
+data class LearningLimitsDto(
+    val min: Double = 0.5,
+    val max: Double = 10.0,
+    val step: Double = 0.5,
+    val default: Double = 2.5,
+)
+
+@Serializable
+data class LearningStatsDto(
+    val mean: Double = 0.0,
+    val median: Double = 0.0,
+    val std: Double = 0.0,
+    @SerialName("outliers_removed") val outliersRemoved: Int = 0,
+    val n: Int = 0,
+)
+
+@Serializable
+data class LearningSuggestionDto(
+    @SerialName("config_key") val configKey: String = "",
+    @SerialName("current_value") val currentValue: Double = 0.0,
+    @SerialName("suggested_value") val suggestedValue: Double = 0.0,
+    @SerialName("sample_size") val sampleSize: Int = 0,
+    val note: String = "",
+)
+
+@Serializable
+data class LearningWeightDto(
+    @SerialName("current_value") val currentValue: Double = 2.5,
+    val limits: LearningLimitsDto = LearningLimitsDto(),
+    val stats: LearningStatsDto? = null,
+    @SerialName("sample_tier") val sampleTier: String = "insufficient",
+    @SerialName("sample_tier_label") val sampleTierLabel: String = "",
+    @SerialName("sample_size") val sampleSize: Int = 0,
+    @SerialName("reliable_threshold") val reliableThreshold: Int = 20,
+    val suggestion: LearningSuggestionDto? = null,
+)
+
+@Serializable
+data class LearningTypeStatDto(
+    val type: String = "",
+    val label: String = "",
+    val total: Int = 0,
+    val accepted: Int = 0,
+    val modified: Int = 0,
+    val rejected: Int = 0,
+    @SerialName("accept_rate") val acceptRate: Int? = null,
+)
+
+@Serializable
+data class LearningInsightsDto(
+    @SerialName("type_stats") val typeStats: List<LearningTypeStatDto> = emptyList(),
+    @SerialName("total_decisions") val totalDecisions: Int = 0,
+    @SerialName("weight_increment") val weightIncrement: LearningWeightDto = LearningWeightDto(),
+)
+
+@Serializable
+data class LearningInsightsResponse(
+    val ok: Boolean = false,
+    val insights: LearningInsightsDto? = null,
+    val error: String? = null,
+)
+
+/** اعمال مقدار — POST /api/learning/apply وب (config_key ثابت: weight_increment_kg). */
+@Serializable
+data class LearningApplyRequest(
+    @SerialName("config_key") val configKey: String = "weight_increment_kg",
+    val value: Double,
+    val reason: String? = null,
+    @SerialName("sample_size") val sampleSize: Int? = null,
+)
+
+@Serializable
+data class LearningApplyResponse(
+    val ok: Boolean = false,
+    val value: Double? = null,
+    val error: String? = null,
+)
+
+/** بازگشت به پیش‌فرض — POST /api/learning/reset وب. */
+@Serializable
+data class LearningResetRequest(
+    @SerialName("config_key") val configKey: String = "weight_increment_kg",
+)
+
+@Serializable
+data class LearningHistoryRowDto(
+    @SerialName("config_key") val configKey: String = "",
+    @SerialName("old_value") val oldValue: Double? = null,
+    @SerialName("new_value") val newValue: Double? = null,
+    @SerialName("changed_by_name") val changedByName: String = "",
+    @SerialName("changed_at") val changedAt: String = "",
+    val reason: String? = null,
+    @SerialName("sample_size") val sampleSize: Int? = null,
+)
+
+@Serializable
+data class LearningHistoryResponse(
+    val ok: Boolean = false,
+    val history: List<LearningHistoryRowDto> = emptyList(),
+)
+
+/** تنظیمات عمومی مدیر — GET/POST /api/settings/branding وب (multipart؛ app_py.py:3448). */
+@Serializable
+data class SettingsBrandingResponse(
+    val ok: Boolean = false,
+    @SerialName("gym_name_fa") val gymNameFa: String = "",
+    @SerialName("gym_name_en") val gymNameEn: String = "",
+    @SerialName("logo_url") val logoUrl: String? = null,
+    val error: String? = null,
+)
+
+/** وضعیت کلید DeepSeek — GET /api/settings/ai-key وب (app_py.py:3493؛ هرگز خودِ کلید را کامل برنمی‌گرداند). */
+@Serializable
+data class SettingsAiKeyResponse(
+    val ok: Boolean = false,
+    val configured: Boolean = false,
+    val source: String? = null,
+    val masked: String? = null,
+    @SerialName("db_configured") val dbConfigured: Boolean = false,
+    val enabled: Boolean = true,
+    val error: String? = null,
+)
+
+/** روشن/خاموش‌کردنِ سراسری AI Coach — POST /api/settings/ai-toggle وب. */
+@Serializable
+data class SettingsAiToggleRequest(val enabled: Boolean)
+
+@Serializable
+data class SettingsAiToggleResponse(
+    val ok: Boolean = false,
+    val enabled: Boolean = false,
+    val error: String? = null,
+)
+
+/** ذخیره/حذف کلید — POST /api/settings/ai-key وب (حذف = api_key خالی). */
+@Serializable
+data class SettingsAiKeyRequest(@SerialName("api_key") val apiKey: String)
+
+/** ورزشکار برای انتخاب دامنه‌ی پاکسازی — GET /api/settings/athletes وب (app_py.py:3566). */
+@Serializable
+data class SettingsAthleteDto(
+    val id: Int = 0,
+    @SerialName("full_name") val fullName: String = "",
+    @SerialName("role_fa") val roleFa: String = "",
+    @SerialName("coach_name") val coachName: String? = null,
+)
+
+@Serializable
+data class SettingsAthletesResponse(
+    val ok: Boolean = false,
+    val athletes: List<SettingsAthleteDto> = emptyList(),
+    val error: String? = null,
+)
+
+/** دسته‌های پاکسازی — GET /api/settings/reset-options وب (RESET_CATEGORIES در app_py.py:450). */
+@Serializable
+data class SettingsResetCategoryDto(
+    val key: String = "",
+    val label: String = "",
+    val count: Int = 0,
+)
+
+@Serializable
+data class SettingsResetOptionsResponse(
+    val ok: Boolean = false,
+    val categories: List<SettingsResetCategoryDto> = emptyList(),
+    val error: String? = null,
+)
+
+/** پاکسازی — POST /api/settings/reset-data وب (app_py.py:3603). */
+@Serializable
+data class SettingsResetDataRequest(
+    val categories: List<String>,
+    val scope: String = "all",
+    @SerialName("athlete_ids") val athleteIds: List<Int> = emptyList(),
+)
+
+@Serializable
+data class SettingsResetDataResponse(
+    val ok: Boolean = false,
+    val cleared: Map<String, Int> = emptyMap(),
+    val error: String? = null,
+)
+
+/** یک ردیفِ بازرسیِ AI Coach — GET /api/ai-coach/audit وب (app_py.py:7222). */
+@Serializable
+data class AiAuditItemDto(
+    val who: String = "—",
+    val kind: String = "",
+    val question: String = "",
+    val response: String? = null,
+    val model: String? = null,
+    @SerialName("created_at") val createdAt: String = "",
+)
+
+/** پاسخ بازرسی — فهرستِ اخیرِ همه‌ی تعامل‌های AI Coach (حداکثر ۵۰ ردیف). */
+@Serializable
+data class AiAuditResponse(
+    val ok: Boolean = false,
+    val audit: List<AiAuditItemDto> = emptyList(),
+    val error: String? = null,
+)
+
+/** یک طرح اشتراک پنل — GET /api/panel-plans وب (app_py.py:3931). */
+@Serializable
+data class PanelPlanDto(
+    val id: Int = 0,
+    val name: String = "",
+    val days: Int = 0,
+    val role: String = "",
+    @SerialName("role_fa") val roleFa: String? = null,
+    val price: Long = 0,
+    /** مبلغ پایه (مدیر)؛ فقط در حالت مربی برمی‌گردد. */
+    @SerialName("base_price") val basePrice: Long? = null,
+    /** آیا مربی می‌تواند مبلغ این طرح را برای ورزشکارانش تغییر دهد (فقط نقش ورزشکار/پرو). */
+    @SerialName("can_customize") val canCustomize: Boolean? = null,
+    /** مبلغ مؤثر شخصی‌سازی‌شده‌ی مربی (null = بدون شخصی‌سازی)؛ فقط در حالت مربی. */
+    @SerialName("custom_price") val customPrice: Long? = null,
+    /** درصد افزایش نسبت به پایه (null = بدون شخصی‌سازی)؛ فقط در حالت مربی. */
+    @SerialName("custom_percent") val customPercent: Double? = null,
+)
+
+/** پاسخ فهرست طرح‌های اشتراک پنل — mode یعنی admin / coach / athlete. */
+@Serializable
+data class PanelPlansResponse(
+    val ok: Boolean = false,
+    val mode: String = "athlete",
+    val editable: Boolean = false,
+    val plans: List<PanelPlanDto> = emptyList(),
+    val error: String? = null,
+)
+
+/** ساخت/ویرایش طرح اشتراک (مدیر) — POST/PUT /api/panel-plans وب. */
+@Serializable
+data class PanelPlanUpsertRequest(
+    val name: String,
+    val days: Int,
+    val role: String,
+    val price: Long,
+)
+
+/** ویرایش تاریخ/ساعت یک جلسه (مدیر) — PUT /api/users/{uid}/checkins/{cid} وب. */
+@Serializable
+data class CheckinUpdateRequest(
+    @SerialName("checkin_at") val checkinAt: String,
+)
+
+/** پاسخ ویرایش جلسه — ردیف تازه برمی‌گردد. */
+@Serializable
+data class CheckinUpdateResponse(
+    val ok: Boolean = false,
+    val checkin: UserCheckinRowDto? = null,
+    val error: String? = null,
+)
+
+/** پاسخ حذف جلسه (مدیر) — DELETE /api/users/{uid}/checkins/{cid} وب؛ کاربر تازه برمی‌گردد. */
+@Serializable
+data class CheckinDeleteResponse(
+    val ok: Boolean = false,
+    val user: UserDto? = null,
+    val error: String? = null,
+)
+
+/** پاسخ ثبت حضور سریع — POST /api/users/{uid}/checkin وب؛ کاربر تازه + ردیف تازه برمی‌گردد. */
+@Serializable
+data class QuickCheckinResponse(
+    val ok: Boolean = false,
+    val user: UserDto? = null,
+    val checkin: UserCheckinRowDto? = null,
+    val error: String? = null,
+)
+
+/**
+ * تیک‌زدن/برداشتن یک ست در حالت ویرایش هفته — POST /api/weeks/{id}/toggle وب
+ * (app_py.py:8458): وزنه/تکرار فقط وقتی فرستاده می‌شوند که مقدار داشته باشند
+ * (submitSetChange در app_js.js:7673)؛ با explicitNulls=false مقدارهای null حذف می‌شوند.
+ */
+@Serializable
+data class WeekToggleRequest(
+    @SerialName("item_id") val itemId: Int,
+    @SerialName("set_number") val setNumber: Int,
+    @SerialName("weight_kg") val weightKg: Double? = null,
+    @SerialName("reps_done") val repsDone: Int? = null,
+)
+
+/** پاسخ toggle هفته: وضعیت تازه‌ی ست + درصد هفته + جزییات عضلانیِ تازه. */
+@Serializable
+data class WeekToggleResponse(
+    val ok: Boolean = false,
+    val done: Boolean? = null,
+    val pct: Int? = null,
+    val muscles: List<MuscleVolumeDto> = emptyList(),
+    @SerialName("max_sets") val maxSets: Int? = null,
+    val error: String? = null,
+)

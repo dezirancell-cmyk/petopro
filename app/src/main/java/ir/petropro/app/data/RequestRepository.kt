@@ -3,6 +3,7 @@ package ir.petropro.app.data
 import ir.petropro.app.network.ApiErrors
 import ir.petropro.app.network.ApiService
 import ir.petropro.app.network.DietRequestCreateRequest
+import ir.petropro.app.network.DietRequestDto
 import ir.petropro.app.network.ProgramRequestCreateRequest
 import ir.petropro.app.network.RequestStatusRequest
 import java.io.IOException
@@ -46,6 +47,27 @@ class RequestRepository(
             }
         } catch (e: IOException) {
             "بدون اینترنت نمی‌توان درخواست فرستاد"
+        }
+    }
+
+    /** فهرست درخواست‌های غذایی (مربی/مدیر) — زنده مثل وب، بدون کش (loadDietRequestsPanel) */
+    suspend fun dietRequests(): Result<List<DietRequestDto>> {
+        return try {
+            val resp = api.dietRequests()
+            if (resp.isSuccessful) Result.success(resp.body()?.requests.orEmpty())
+            else Result.failure(IllegalStateException(ApiErrors.message(resp) ?: "دریافت درخواست‌های غذایی انجام نشد"))
+        } catch (e: IOException) {
+            Result.failure(IllegalStateException("بدون اینترنت نمی‌توان درخواست‌های غذایی را گرفت"))
+        }
+    }
+
+    /** علامت‌گذاری درخواست غذایی به‌عنوان بررسی‌شده (مربی/مدیر) */
+    suspend fun markDietReviewed(id: Int): Boolean {
+        return try {
+            val resp = api.dietRequestStatus(id, RequestStatusRequest("reviewed"))
+            resp.isSuccessful && resp.body()?.ok == true
+        } catch (e: IOException) {
+            false
         }
     }
 

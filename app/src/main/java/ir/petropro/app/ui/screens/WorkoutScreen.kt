@@ -52,7 +52,7 @@ import ir.petropro.app.R
 import ir.petropro.app.core.AppContainer
 import ir.petropro.app.core.Formatters
 import ir.petropro.app.core.JsonLists
-import ir.petropro.app.core.TimeUtils
+import ir.petropro.app.database.SetLogEntity
 import ir.petropro.app.network.ApiService
 import ir.petropro.app.network.ExerciseHistoryResponse
 import ir.petropro.app.ui.ExerciseUi
@@ -66,6 +66,7 @@ import ir.petropro.app.ui.components.PexImage
 import ir.petropro.app.ui.components.PexNotchShape
 import ir.petropro.app.ui.components.PexSetTick
 import ir.petropro.app.ui.components.PexStatTile
+import ir.petropro.app.ui.components.SetRecordDialog
 import ir.petropro.app.ui.components.TablerIcon
 import ir.petropro.app.ui.components.WarmupBadge
 import ir.petropro.app.ui.theme.PetroColors
@@ -83,7 +84,7 @@ fun WorkoutScreen(container: AppContainer, dayId: Int, navigator: Navigator? = n
     ) {
         item {
             Text(
-                "ثبت‌ها در گوشی ذخیره می‌شوند و با اتصال اینترنت خودکار ارسال می‌شوند. برای ویرایش یک ست ثبت‌شده، تیک آن را بردارید و دوباره ثبت کنید.",
+                "ثبت‌ها در گوشی ذخیره می‌شوند و با اتصال اینترنت خودکار ارسال می‌شوند. روی تیک یک ست ثبت‌شده بزنید تا سوابق آن را ببینید یا آن را حذف کنید.",
                 color = PetroColors.TextMute, fontSize = 12.sp,
             )
         }
@@ -91,7 +92,12 @@ fun WorkoutScreen(container: AppContainer, dayId: Int, navigator: Navigator? = n
             item { EmptyState("این روز دیگر در برنامه وجود ندارد (برنامه توسط مربی تغییر کرده است).") }
         }
         items(ui.exercises, key = { it.item.id }) { ex ->
-            ExerciseCard(ex, container.network.api, navigator) { setNumber, done, weight, reps -> vm.logSet(ex, setNumber, done, weight, reps) }
+            ExerciseCard(ex, container.network.api, navigator, vm::bodyWeightKg) { setNumber, done, values ->
+                vm.logSet(
+                    ex, setNumber, done, values?.weightKg, values?.repsDone,
+                    values?.rpe, values?.setTimeSeconds, values?.calories, values?.painLevel, values?.note,
+                )
+            }
         }
     }
 }
@@ -101,12 +107,24 @@ fun WorkoutScreen(container: AppContainer, dayId: Int, navigator: Navigator? = n
  * بریدگیِ گوشه‌ی بالا-چپ، ردیف عنوان با تگ عضله و نشان گرم‌کردن، تصویر ۱۱۲×۱۳۴
  * با شمارنده‌ی ست‌های انجام‌شده، کاشی‌های آمار با آیکون‌های Tabler، دکمه‌ی «+» و تیک‌های زرد.
  * منطق ثبت ست همان قبلی است (آفلاین + Outbox)؛ فقط ظاهر و تعامل عین وب شده است:
- * دکمه‌ی «+» ست بعدی را با وزنه/تکرار برنامه (یا آخرین ست ثبت‌شده) ثبت می‌کند و
- * ضربه روی یک تیک، آن ست را برمی‌دارد — مثل وب.
+ * دکمه‌ی «+» مودال «ثبت ست» وب را باز می‌کند (وزنه/زمان ست/تکرار/کالری/RPE/درد) و
+ * بعد از ثبت، تایمر استراحت وب باز می‌شود؛ ضربه روی یک تیک، مودال «سوابق ست»
+ * وب را باز می‌کند (openSetRecordModal در app_js.js:1003؛ همان مودال ویرایش
+ * هفته) و «حذف این ست» آن ست را برمی‌دارد — مثل وب (app_js.js:7805).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ExerciseCard(ex: ExerciseUi, api: ApiService, navigator: Navigator?, onToggle: (Int, Boolean, Double?, Int?) -> Unit) {
+internal fun ExerciseCard(
+    ex: ExerciseUi,
+    api: ApiService,
+    navigator: Navigator?,
+    getBodyWeight: suspend () -> Double?,
+    onToggle: (Int, Boolean, SetLogValues?) -> Unit,
+    /** وقتی داده شود، ضربه روی تیک به‌جای برداشتنِ مستقیم، این را صدا می‌زند (مودال سوابق ست در ویرایش هفته) */
+    onTickClick: ((Int, SetLogEntity?) -> Unit)? = null,
+    /** در ویرایش هفته وب بعد از ثبت ست تایمر استراحت باز نمی‌شود */
+    openRestAfterLog: Boolean = true,
+) {
     val item = ex.item
     val muscles = remember(item.musclesFa) { JsonLists.decode(item.musclesFa).take(2) }
     val doneNums = ex.logs.filterValues { it.done }.keys.sorted()
@@ -120,6 +138,10 @@ private fun ExerciseCard(ex: ExerciseUi, api: ApiService, navigator: Navigator?,
     val nextSet = (1..maxOf(item.sets, 1)).firstOrNull { it !in doneNums } ?: (item.sets + 1)
     var expanded by remember { mutableStateOf(false) }
     var showRest by remember { mutableStateOf(false) }
+    var showSetLog by remember { mutableStateOf(false) }
+    var setLogPrev by remember { mutableStateOf<SetLogEntity?>(null) }
+    /** ستِ انتخاب‌شده برای مودال سوابق ست وب (ضربه روی تیک در نمای تمرین) */
+    var recordDialog by remember { mutableStateOf<Pair<Int, SetLogEntity?>?>(null) }
     var showHistory by remember { mutableStateOf(false) }
     var history by remember { mutableStateOf<ExerciseHistoryResponse?>(null) }
     var historyLoading by remember { mutableStateOf(false) }
@@ -182,15 +204,18 @@ private fun ExerciseCard(ex: ExerciseUi, api: ApiService, navigator: Navigator?,
                         ) {
                             if (item.sets > 0) {
                                 PexAddSetButton(onClick = {
-                                    val prev = doneNums.lastOrNull()?.let { ex.logs[it] }
-                                    val w = prev?.weightKg ?: item.weightKg
-                                    val r = prev?.repsDone ?: TimeUtils.firstInt(item.reps)
-                                    onToggle(nextSet, true, w, r)
+                                    setLogPrev = doneNums.lastOrNull()?.let { ex.logs[it] }
+                                    showSetLog = true
                                 })
                             }
                             doneNums.forEach { n ->
                                 PexSetTick(pending = n in pendingNums) {
-                                    onToggle(n, false, null, null)
+                                    // وب (app_js.js:7805): ضربه روی تیکِ ستِ ثبت‌شده، مودال
+                                    // «سوابق ست» را باز می‌کند؛ «حذف این ست» آن را برمی‌دارد.
+                                    // در ویرایش هفته onTickClick همین مودال را از بیرون باز
+                                    // می‌کند؛ اینجا خود کارت آن را باز می‌کند.
+                                    if (onTickClick != null) onTickClick(n, ex.logs[n])
+                                    else recordDialog = n to ex.logs[n]
                                 }
                             }
                         }
@@ -237,7 +262,9 @@ private fun ExerciseCard(ex: ExerciseUi, api: ApiService, navigator: Navigator?,
                         modifier = Modifier.size(29.dp),
                     )
                 }
-                // دکمه‌ی تاریخچه‌ی وب (.pex-hist-btn): دایره‌ی ۳۲px با حاشیه و پس‌زمینه‌ی کم‌رنگ.
+                // دکمه‌ی تاریخچه‌ی وب (.pex-hist-btn): دایره‌ی ۳۲px با حاشیه و پس‌زمینه‌ی کم‌رنگ؛
+                // رنگ آیکون در وب color:var(--text) است (سفید)، نه TextDim — با TextDim
+                // در ۱۶dp فقط قوسِ بالای آیکون دیده می‌شد.
                 Box(
                     Modifier
                         .size(29.dp)
@@ -258,26 +285,64 @@ private fun ExerciseCard(ex: ExerciseUi, api: ApiService, navigator: Navigator?,
                             }
                         },
                     contentAlignment = Alignment.Center,
-                ) { TablerIcon("history", tint = PetroColors.TextDim, size = 16.dp) }
+                ) { TablerIcon("history", tint = PetroColors.Text, size = 16.dp) }
                 if (muscles.isNotEmpty()) MuscleTag(muscles.joinToString(" • "))
                 if (item.isWarmup) WarmupBadge()
-                Text(
-                    titleText,
-                    color = if (allDone) PetroColors.TextMute else PetroColors.Text,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Right,
-                    textDecoration = if (allDone) TextDecoration.LineThrough else null,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+                // عنوان وب (.pex-title با dir=rtl): متن فارسی در ردیفِ LTR با
+                // textAlign=Right تا یک حرف بریده می‌شد؛ با چیدمان RTL و Start
+                // (در RTL یعنی راست) مثل وب و مثل کارت کتابخانه درست نشان داده می‌شود.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Text(
+                        titleText,
+                        color = if (allDone) PetroColors.TextMute else PetroColors.Text,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Start,
+                        textDecoration = if (allDone) TextDecoration.LineThrough else null,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
 
     if (showRest && item.restSeconds != null) {
         RestTimerDialog(totalSeconds = item.restSeconds) { showRest = false }
+    }
+
+    // مودال «ثبت ست» وب (openSetLogModal): دکمه‌ی «+» آن را باز می‌کند؛ بعد از ثبتِ
+    // موفق، مثل وب تایمر استراحت (با استراحتِ تجویزشده‌ی برنامه) باز می‌شود.
+    if (showSetLog) {
+        SetLogModal(
+            item = item,
+            prev = setLogPrev,
+            getBodyWeight = getBodyWeight,
+            onDismiss = { showSetLog = false },
+            onSubmit = { values ->
+                showSetLog = false
+                onToggle(nextSet, true, values)
+                if (item.restSeconds != null && openRestAfterLog) showRest = true
+            },
+        )
+    }
+
+    // مودال «سوابق ست» وب (openSetRecordModal در app_js.js:1003): ضربه روی تیکِ یک
+    // ستِ ثبت‌شده در نمای تمرین، رکورد آن ست را نشان می‌دهد؛ «حذف این ست» همان
+    // برداشتنِ قبلی است (onToggle با done=false — مثل وب submitSetChange با
+    // desiredDone=false که POST /api/sets/toggle می‌زند یا آفلاین در صف می‌رود).
+    val record = recordDialog
+    if (record != null) {
+        SetRecordDialog(
+            setNumber = record.first,
+            log = record.second,
+            onDelete = {
+                recordDialog = null
+                onToggle(record.first, false, null)
+            },
+            onDismiss = { recordDialog = null },
+        )
     }
 
     // تاریخچه‌ی حرکت وب (openExerciseHistoryModal): رکورد شخصی + ۵ جلسه‌ی اخیر

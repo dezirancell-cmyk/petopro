@@ -69,6 +69,16 @@ data class SetLogEntity(
     val done: Boolean,
     val weightKg: Double?,
     val repsDone: Int?,
+    /** RPE ثبت‌شده در مودال «ثبت ست» (۱ تا ۱۰؛ null یعنی ثبت نشده) */
+    val rpe: Int? = null,
+    /** زمان ستِ ثبت‌شده (ثانیه) */
+    val setTimeSeconds: Int? = null,
+    /** کالریِ تخمینیِ محاسبه‌شده در مودال */
+    val calories: Double? = null,
+    /** شدت دردِ ثبت‌شده (۰ تا ۱۰؛ null یعنی درد نداشته) */
+    val painLevel: Int? = null,
+    /** توضیحِ درد (فقط وقتی درد داشته) */
+    val note: String? = null,
     /** true یعنی تغییر هنوز به سرور تأیید نشده (در Outbox است) */
     val dirty: Boolean,
     val programId: Int,

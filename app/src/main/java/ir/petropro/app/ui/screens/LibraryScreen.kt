@@ -1,5 +1,6 @@
 package ir.petropro.app.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -28,12 +29,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.petropro.app.core.Formatters
+import ir.petropro.app.core.librarySyncText
+import ir.petropro.app.core.visibleLibraries
+import ir.petropro.app.domain.RoleTabs
+import ir.petropro.app.network.LibraryDto
 import ir.petropro.app.network.LibraryExerciseDto
 import ir.petropro.app.ui.LibraryViewModel
 import ir.petropro.app.ui.ViewModelFactory
@@ -63,10 +69,12 @@ private fun mediaKindOf(url: String?): String? {
  * رسانه‌ها در پس‌زمینه دانلود و رمز می‌شوند و حرکتِ بدون رسانه، جایِ عکسِ آن را نشان می‌دهد.
  */
 @Composable
-fun LibraryScreen(factory: ViewModelFactory) {
+fun LibraryScreen(factory: ViewModelFactory, role: String? = null) {
     val vm: LibraryViewModel = viewModel(factory = factory)
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var detail by remember { mutableStateOf<LibraryExerciseDto?>(null) }
+    val libraries = visibleLibraries(ui.libraries, role == RoleTabs.ADMIN)
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -89,6 +97,24 @@ fun LibraryScreen(factory: ViewModelFactory) {
             }
             ui.message?.let {
                 Text(it, color = PetroColors.Yellow, fontSize = 12.sp, modifier = Modifier.clickable { vm.clearMessage() })
+            }
+            // انتخاب‌گر کتابخانه وب (renderLibrarySelector): کارت هر کتابخانه با تعداد حرکت؛
+            // ضربه روی کارت، گرید را به همان کتابخانه محدود می‌کند (ضربه‌ی دوباره = همه)
+            if (libraries.isNotEmpty()) {
+                Text("انتخاب کتابخانه حرکات", color = PetroColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                libraries.forEach { lib ->
+                    LibrarySelectorCard(
+                        lib = lib,
+                        selected = ui.filters.source == lib.key,
+                        onClick = {
+                            if (!lib.enabled) {
+                                Toast.makeText(context, "ابتدا این کتابخانه را فعال کنید", Toast.LENGTH_SHORT).show()
+                            } else {
+                                vm.setSource(if (ui.filters.source == lib.key) null else lib.key)
+                            }
+                        },
+                    )
+                }
             }
             OutlinedTextField(
                 value = ui.filters.query,
@@ -245,4 +271,33 @@ private fun ExerciseDetailDialog(
             TextButton(onClick = onDismiss) { Text("بستن", color = PetroColors.Brand) }
         },
     )
+}
+
+/** کارت کتابخانه در انتخاب‌گر وب (.lib-card در renderLibrarySelector). */
+@Composable
+private fun LibrarySelectorCard(lib: LibraryDto, selected: Boolean, onClick: () -> Unit) {
+    PetroCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        lib.labelFa ?: lib.key,
+                        color = if (lib.enabled) PetroColors.Text else PetroColors.TextDim,
+                        fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                    )
+                    if (lib.animated) Pill("GIF انیمیشنی", PetroColors.Brand)
+                    if (lib.custom) Pill("سفارشی", PetroColors.TextDim)
+                    if (selected) Pill("انتخاب‌شده", PetroColors.Green)
+                    if (!lib.enabled) Pill("غیرفعال", PetroColors.Red)
+                }
+                lib.descFa?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, color = PetroColors.TextDim, fontSize = 12.sp)
+                }
+                Text(
+                    "${lib.count} حرکت · مجوز: ${lib.license ?: "نامشخص"} · ${librarySyncText(lib.syncedAt)}",
+                    color = PetroColors.TextDim, fontSize = 12.sp,
+                )
+            }
+        }
+    }
 }

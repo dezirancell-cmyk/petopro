@@ -11,17 +11,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import ir.petropro.app.core.Formatters
+import ir.petropro.app.core.WEEK_PROGRESS_SEGMENTS
+import ir.petropro.app.core.weekProgress
 import ir.petropro.app.ui.components.petroFieldColors
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,6 +59,7 @@ import ir.petropro.app.ui.components.EmptyState
 import ir.petropro.app.ui.components.PetroCard
 import ir.petropro.app.ui.components.LimeButton
 import ir.petropro.app.ui.components.TablerIcon
+import ir.petropro.app.ui.components.YellowGradientButton
 import ir.petropro.app.ui.theme.PetroColors
 
 /** «برنامه من» با زیرتب‌ها مثل وب (MYPROGRAM_SUBTABS): آنالیز بدن، تمرین، تغذیه، روزانه */
@@ -90,7 +96,13 @@ private fun SubTabTile(label: String, icon: String, selected: Boolean, modifier:
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         TablerIcon(icon, tint = if (selected) Color.White else PetroColors.TextDim, size = 26.dp)
-        Text(label, color = if (selected) Color.White else PetroColors.TextDim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        // برچسبِ زیرتب وب تک‌خطی است؛ بدون maxLines در تایلِ باریک به دو خط می‌رفت
+        // (اسکرین‌شات «برنامه تمرینی» در دو خط).
+        Text(
+            label, color = if (selected) Color.White else PetroColors.TextDim,
+            fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -125,8 +137,27 @@ private fun TrainingContent(factory: ViewModelFactory, navigator: Navigator) {
                         Text("${row.itemCount} حرکت", color = PetroColors.TextDim, fontSize = 13.sp)
                     }
                 }
+                // کارت «پیشرفت دوره» وب (.week-progress-card): درصد کلی ست‌ها +
+                // روزهای تکمیل‌شده + نوار ۱۲ قسمتی؛ دقیقاً بعد از روزها و قبل از
+                // دکمه‌ی ثبت هفته، مثل وب.
                 item {
-                    LimeButton("درخواست برنامه جدید", modifier = Modifier.fillMaxWidth(), onClick = { navigator.selectTab("requests") })
+                    WeekProgressCard(
+                        overallPct = ui.progress?.overallPct ?: 0,
+                        totalDone = ui.progress?.totalDone ?: 0,
+                        totalDays = ui.days.size,
+                    )
+                }
+                item {
+                    YellowGradientButton(
+                        "ثبت پیشرفت هفته", modifier = Modifier.fillMaxWidth(), icon = "device-floppy",
+                        onClick = {
+                            scope.launch {
+                                weightText = vm.suggestedWeight()?.let { Formatters.weight(it) }.orEmpty()
+                                weightError = null
+                                showWeek = true
+                            }
+                        },
+                    )
                 }
                 item {
                     PetroCard {
@@ -135,14 +166,10 @@ private fun TrainingContent(factory: ViewModelFactory, navigator: Navigator) {
                             "وقتی چرخه‌ی تمرین این هفته تمام شد، وزن بدن را ثبت کنید تا پیشرفت هفته ذخیره و برنامه برای هفته‌ی بعد بازنشانی شود (مثل وب). بدون اینترنت هم ثبت می‌شود و پس از اتصال ارسال می‌شود.",
                             color = PetroColors.TextDim, fontSize = 13.sp,
                         )
-                        LimeButton("ثبت پیشرفت هفته", modifier = Modifier.fillMaxWidth(), onClick = {
-                            scope.launch {
-                                weightText = vm.suggestedWeight()?.let { Formatters.weight(it) }.orEmpty()
-                                weightError = null
-                                showWeek = true
-                            }
-                        })
                     }
+                }
+                item {
+                    LimeButton("درخواست برنامه جدید", modifier = Modifier.fillMaxWidth(), onClick = { navigator.selectTab("requests") })
                 }
             }
         }
@@ -184,6 +211,59 @@ private fun TrainingContent(factory: ViewModelFactory, navigator: Navigator) {
             },
             dismissButton = { TextButton(onClick = { showWeek = false }) { Text("انصراف", color = PetroColors.TextDim) } },
         )
+    }
+}
+
+/**
+ * کارت «پیشرفت دوره» وب (.week-progress-card در صفحه‌ی «برنامه من»):
+ * سمت راست (در RTL) عنوان + نوار قسمت‌ها، سمت چپ درصد و «N از M روز تکمیل‌شده»
+ * با تراز چپ (text-align:left وب). درصد و قسمت‌های پر وقتی چرخه کامل شود سبز می‌شوند.
+ */
+@Composable
+internal fun WeekProgressCard(
+    overallPct: Int,
+    totalDone: Int,
+    totalDays: Int,
+    /** عنوان وب: «پیشرفت دوره» در حالت عادی، «پیشرفت هفته N» در ویرایش هفته */
+    title: String = "پیشرفت دوره",
+    /** در ویرایش هفته وب زیرخط «N از M روز تکمیل‌شده» نیست */
+    showDaysSub: Boolean = true,
+) {
+    val w = weekProgress(overallPct, totalDone, totalDays)
+    val accent = if (w.cycleDone) PetroColors.Green else PetroColors.Yellow
+    PetroCard(padding = 16) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(title, color = PetroColors.TextDim, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    repeat(WEEK_PROGRESS_SEGMENTS) { i ->
+                        val filled = i < w.filledSegments
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(if (filled) accent else PetroColors.Panel2)
+                                .border(1.dp, if (filled) accent else PetroColors.Border, RoundedCornerShape(3.dp)),
+                        )
+                    }
+                }
+            }
+            // در RTL، End یعنی چپِ فیزیکی — مثل text-align:left وب.
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("${w.pct}٪", color = accent, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                if (showDaysSub) {
+                    Text(
+                        "${w.daysDoneShown} از ${w.totalDaysShown} روز تکمیل‌شده",
+                        color = PetroColors.TextDim, fontSize = 11.5.sp,
+                    )
+                }
+            }
+        }
     }
 }
 

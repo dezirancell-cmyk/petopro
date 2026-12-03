@@ -51,6 +51,8 @@ import ir.petropro.app.core.BA_GOAL_TYPES
 import ir.petropro.app.core.BaRing
 import ir.petropro.app.core.Formatters
 import ir.petropro.app.core.POSTURE_PROBLEMS
+import ir.petropro.app.core.baHistoryValue
+import ir.petropro.app.core.baHistoryVisible
 import ir.petropro.app.core.bodyFatMethodLabel
 import ir.petropro.app.core.bodyTypeImagePath
 import ir.petropro.app.core.bodyTypeLabel
@@ -59,6 +61,7 @@ import ir.petropro.app.core.evalBodyFat
 import ir.petropro.app.core.evalIdealWeight
 import ir.petropro.app.core.evalRmr
 import ir.petropro.app.core.evalTdee
+import ir.petropro.app.core.injuryRowDate
 import ir.petropro.app.core.pathLabel
 import ir.petropro.app.domain.RoleTabs
 import ir.petropro.app.network.BodyAnalysisCalculateRequest
@@ -76,6 +79,7 @@ import ir.petropro.app.ui.components.LimeButton
 import ir.petropro.app.ui.components.PetroCard
 import ir.petropro.app.ui.components.Pill
 import ir.petropro.app.ui.components.PrimaryButton
+import ir.petropro.app.ui.components.ReadinessTrendCard
 import ir.petropro.app.ui.components.SecondaryButton
 import ir.petropro.app.ui.components.SectionTitle
 import ir.petropro.app.ui.components.TablerIcon
@@ -124,9 +128,15 @@ fun BodyAnalysisScreen(factory: ViewModelFactory, navigator: Navigator, role: St
     } ?: "شما"
     val athleteUi by vm.athleteUi.collectAsStateWithLifecycle()
     val displayUi = if (viewingOther) (athleteUi ?: ir.petropro.app.ui.BodyAnalysisUi(loaded = false)) else ui
+    val trend by vm.athleteTrend.collectAsStateWithLifecycle()
 
     LaunchedEffect(selectedAthleteId) {
         vm.loadAthlete(if (viewingOther) selectedAthleteId else null)
+    }
+
+    // روندِ آمادگیِ ورزشکارِ انتخاب‌شده (آنالیز ورزشکاران وب: #baReadinessTrend)
+    LaunchedEffect(viewedAthleteId, showAthletePicker) {
+        if (showAthletePicker) vm.loadTrend(viewedAthleteId)
     }
 
     if (showSuggest) {
@@ -187,6 +197,9 @@ fun BodyAnalysisScreen(factory: ViewModelFactory, navigator: Navigator, role: St
                 )
             }
         }
+        if (showAthletePicker && trend.isNotEmpty()) {
+            item { ReadinessTrendCard(days = trend) }
+        }
         if (justSaved) {
             item { Text("آنالیز جدید ثبت و ذخیره شد.", color = PetroColors.Green, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
         }
@@ -222,19 +235,16 @@ fun BodyAnalysisScreen(factory: ViewModelFactory, navigator: Navigator, role: St
         item {
             LimeButton("+ برنامه جدید (ثبت آنالیز)", modifier = Modifier.fillMaxWidth(), onClick = { editSource = null; showForm = true })
         }
-        if (displayUi.history.isNotEmpty()) {
+        if (displayUi.history.isNotEmpty() && baHistoryVisible(displayUi.history.size)) {
             item { SectionTitle("تاریخچه‌ی آنالیز") }
             items(displayUi.history, key = { it.id }) { h ->
                 PetroCard {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column {
-                            Text(h.createdAt?.let { Formatters.isoToJalali(it) } ?: "", color = PetroColors.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Text(
-                                "وزن ${h.weightKg?.let { Formatters.faNum(it, 1) } ?: "—"} kg" +
-                                    (h.bodyFatPercent?.let { " · چربی ${Formatters.faNum(it, 1)}٪" } ?: ""),
-                                color = PetroColors.TextDim, fontSize = 13.sp,
-                            )
-                        }
+                        // ردیف تاریخچه‌ی وب: تاریخِ خامِ میلادی + «N kg · N٪ چربی» در یک ردیف
+                        Text(
+                            "${injuryRowDate(h.createdAt ?: "")} — ${baHistoryValue(h.weightKg, h.bodyFatPercent)}",
+                            color = PetroColors.Text, fontSize = 14.sp,
+                        )
                         if (role == RoleTabs.ADMIN) {
                             TextButton(onClick = { deleteTarget = h }) { Text("حذف", color = PetroColors.Red) }
                         }
@@ -267,11 +277,11 @@ private fun LatestAnalysisCard(a: BodyAnalysisDto) {
     PetroCard {
         if (a.safetyStatus == "needs_review") {
             Text(
-                "این آنالیز نیاز به بررسی مربی دارد (سن یا مقادیر خارج از محدوده‌ی امن).",
+                "برخی مقادیر خارج از محدوده‌ی معمول است؛ پیشنهاد می‌شود قبل از شروع برنامه‌ی تهاجمی، با مربی/پزشک مشورت شود.",
                 color = PetroColors.Red, fontSize = 13.sp, fontWeight = FontWeight.Bold,
             )
         }
-        Text("آخرین آنالیز بدن", fontWeight = FontWeight.Bold, color = PetroColors.Text, fontSize = 16.sp)
+        Text("آنالیز بدن شما", fontWeight = FontWeight.Bold, color = PetroColors.Text, fontSize = 16.sp)
         a.createdAt?.let { Text(Formatters.isoToJalali(it), color = PetroColors.TextDim, fontSize = 13.sp) }
         val rings = listOfNotNull(
             evalBmi(a.bmi), evalBodyFat(a.bodyFatPercent, a.gender),

@@ -45,6 +45,9 @@ import ir.petropro.app.core.DIET_GOALS
 import ir.petropro.app.core.DietGauges
 import ir.petropro.app.core.Formatters
 import ir.petropro.app.core.calcSuggestedTargets
+import ir.petropro.app.core.dietRequestBanner
+import ir.petropro.app.core.dietRequestTargets
+import ir.petropro.app.network.DietRequestDto
 import ir.petropro.app.network.DietItemSaveRequest
 import ir.petropro.app.network.DietMealSaveRequest
 import ir.petropro.app.network.DietPlanDto
@@ -98,6 +101,8 @@ fun DietBuilderScreen(
     selfMode: Boolean,
     role: String?,
     requestId: Int? = null,
+    /** درخواست غذایی که برنامه از روی آن ساخته می‌شود (openDietBuilder وب) */
+    dietRequest: DietRequestDto? = null,
     onDone: () -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -109,13 +114,16 @@ fun DietBuilderScreen(
     val canEditMeals = !selfMode || existing?.createdByRole == null || existing.createdByRole == "athlete"
     val canEditTargets = !selfMode || role == "pro_athlete"
 
-    var title by remember { mutableStateOf(existing?.title ?: "") }
-    var goal by remember { mutableStateOf(existing?.goal ?: "cut") }
+    // اهدافِ خودکار از روی درخواست (autoCalcFromRequest وب، app_js.js:2934)
+    val prefillTargets = remember(dietRequest) { dietRequest?.let { dietRequestTargets(it) } }
+    val effectiveRequestId = requestId ?: dietRequest?.id
+    var title by remember { mutableStateOf(existing?.title ?: dietRequest?.let { "برنامه غذایی ${it.athleteName ?: ""}" } ?: "") }
+    var goal by remember { mutableStateOf(existing?.goal ?: dietRequest?.goal ?: "cut") }
     var notes by remember { mutableStateOf(existing?.notes ?: "") }
-    var targetCalories by remember { mutableStateOf(existing?.targetCalories?.let { Formatters.faNum(it) } ?: "") }
-    var targetProtein by remember { mutableStateOf(existing?.targetProtein?.let { Formatters.faNum(it) } ?: "") }
-    var targetCarbs by remember { mutableStateOf(existing?.targetCarbs?.let { Formatters.faNum(it) } ?: "") }
-    var targetFat by remember { mutableStateOf(existing?.targetFat?.let { Formatters.faNum(it) } ?: "") }
+    var targetCalories by remember { mutableStateOf(existing?.targetCalories?.let { Formatters.faNum(it) } ?: prefillTargets?.calories?.let { Formatters.faNum(it.toDouble()) } ?: "") }
+    var targetProtein by remember { mutableStateOf(existing?.targetProtein?.let { Formatters.faNum(it) } ?: prefillTargets?.protein?.let { Formatters.faNum(it.toDouble()) } ?: "") }
+    var targetCarbs by remember { mutableStateOf(existing?.targetCarbs?.let { Formatters.faNum(it) } ?: prefillTargets?.carbs?.let { Formatters.faNum(it.toDouble()) } ?: "") }
+    var targetFat by remember { mutableStateOf(existing?.targetFat?.let { Formatters.faNum(it) } ?: prefillTargets?.fat?.let { Formatters.faNum(it.toDouble()) } ?: "") }
     val meals = remember {
         mutableStateListOf<DietBuilderMealState>().apply {
             if (existing != null) {
@@ -181,6 +189,14 @@ fun DietBuilderScreen(
                 )
             }
             athleteName?.let { Text("ورزشکار: $it", color = PetroColors.TextDim, fontSize = 13.sp) }
+            // بنر درخواست وب (renderDietBuilder در app_js.js:2973) + یادداشت محاسبه‌ی خودکار
+            dietRequest?.let { req ->
+                Text(dietRequestBanner(req), color = PetroColors.Text, fontSize = 13.sp)
+                Text(
+                    "این اعداد بر اساس مشخصات ارسالی محاسبه شده‌اند؛ در صورت نیاز می‌توانید ویرایش کنید.",
+                    color = PetroColors.TextDim, fontSize = 12.sp,
+                )
+            }
             if (selfMode && !canEditMeals) {
                 Text(
                     "این برنامه را مربی ساخته است؛ شما فقط می‌توانید عنوان آن را تغییر دهید.",
@@ -289,7 +305,7 @@ fun DietBuilderScreen(
                                         items = meal.items.map { DietItemSaveRequest(it.foodId, it.amountG) },
                                     )
                                 },
-                                requestId = requestId,
+                                requestId = effectiveRequestId,
                             )
                         } else {
                             DietPlanSaveRequest(
