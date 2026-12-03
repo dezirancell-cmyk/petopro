@@ -68,10 +68,11 @@ class V012ParityTest {
         assertNull(bodyTypeImagePath("male", "unknown_type"))
         assertEquals("فرم", bodyTypeLabel("male_fit"))
         assertEquals("خیلی بالا", bodyTypeLabel("female_very_high"))
-        assertEquals("کاهش چربی (Fat Loss)", pathLabel("fat_loss"))
-        assertEquals("افزایش عضله (Muscle Gain)", pathLabel("muscle_gain"))
-        assertEquals("ریکامپوزیشن بدن", pathLabel("recomposition"))
-        assertEquals("حفظ وضعیت فعلی", pathLabel("maintenance"))
+        // برچسب مسیر وب (BA_PATH_LABELS در app_js.js:8095) ایموجی دارد — همان‌طور که در کارت «مسیر پیشنهادی» نمایش داده می‌شود.
+        assertEquals("🔥 کاهش چربی (Fat Loss)", pathLabel("fat_loss"))
+        assertEquals("💪 افزایش عضله (Muscle Gain)", pathLabel("muscle_gain"))
+        assertEquals("🔄 ریکامپوزیشن بدن", pathLabel("recomposition"))
+        assertEquals("⚖️ حفظ وضعیت فعلی", pathLabel("maintenance"))
     }
 
     @Test fun newTabsAndCachesWired() {
