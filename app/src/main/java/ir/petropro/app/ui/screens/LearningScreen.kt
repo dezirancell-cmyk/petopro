@@ -101,13 +101,16 @@ fun LearningScreen(factory: ViewModelFactory) {
                 Text("یادگیریِ داده‌محور", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = PetroColors.Text)
             }
         }
-        if (loading && insights == null) {
+        // insights یک StateFlow است و smart cast روی آن ممکن نیست؛ اول در متغیر محلی
+        // می‌گیریم تا در شاخه‌ی else غیرnull باشد.
+        val ins = insights
+        if (loading && ins == null) {
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     CircularProgressIndicator(color = PetroColors.Brand)
                 }
             }
-        } else if (insights == null) {
+        } else if (ins == null) {
             item {
                 Column(
                     Modifier.fillMaxWidth().padding(vertical = 24.dp),
@@ -118,8 +121,6 @@ fun LearningScreen(factory: ViewModelFactory) {
                 }
             }
         } else {
-            // insights یک StateFlow است و smart cast روی آن ممکن نیست؛ اول در متغیر محلی می‌گیریم.
-            val ins = insights
             val wi = ins.weightIncrement
             item {
                 PetroCard {
