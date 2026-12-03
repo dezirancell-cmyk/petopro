@@ -8,20 +8,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,8 +40,8 @@ import ir.petropro.app.network.LibraryExerciseDto
 import ir.petropro.app.ui.LibraryViewModel
 import ir.petropro.app.ui.ViewModelFactory
 import ir.petropro.app.ui.components.EmptyState
+import ir.petropro.app.ui.components.ExerciseDetailDialog
 import ir.petropro.app.ui.components.ExerciseLibraryCard
-import ir.petropro.app.ui.components.ExerciseMedia
 import ir.petropro.app.ui.components.PetroCard
 import ir.petropro.app.ui.components.Pill
 import ir.petropro.app.ui.components.SecondaryButton
@@ -205,72 +201,6 @@ private fun FilterChip(label: String, selected: Boolean, selectedColor: androidx
     Pill(
         label, if (selected) selectedColor else PetroColors.TextMute,
         Modifier.clickable(onClick = onClick),
-    )
-}
-
-/** جزئیات حرکت وب (ex-detail): تصویر بزرگ، تگ‌ها و دستورالعمل شماره‌دار. */
-@Composable
-private fun ExerciseDetailDialog(
-    ex: LibraryExerciseDto,
-    localMediaPath: String?,
-    mediaKind: String?,
-    onFavorite: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = PetroColors.Panel,
-        title = {
-            Text(
-                if (!ex.nameFa.isNullOrBlank() && ex.nameFa != ex.name) "${ex.nameFa} - ${ex.name}" else ex.nameFa ?: ex.name,
-                color = PetroColors.Text, fontWeight = FontWeight.Bold, fontSize = 16.sp,
-            )
-        },
-        text = {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1.4f),
-                ) {
-                    ExerciseMedia(
-                        localMediaPath = localMediaPath, mediaKind = mediaKind,
-                        modifier = Modifier.fillMaxSize(), crop = false,
-                        fallbackIcon = "barbell", fallbackSize = 40.dp,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ex.equipmentFa?.let { Pill(it, PetroColors.Brand) }
-                    ex.categoryFa?.let { Pill(it, PetroColors.TextDim) }
-                    ex.levelFa?.let { Pill(it, PetroColors.Green) }
-                    ex.sourceFa?.let { Pill(it, PetroColors.TextMute) }
-                }
-                if (ex.primaryMusclesFa.isNotEmpty()) {
-                    Text("عضلات: ${ex.primaryMusclesFa.joinToString(" • ")}", color = PetroColors.TextDim, fontSize = 13.sp)
-                }
-                if (ex.instructionLines.isNotEmpty()) {
-                    Text("دستورالعمل", color = PetroColors.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    ex.instructionLines.forEachIndexed { i, line ->
-                        Text("${Formatters.fa((i + 1).toString())}. $line", color = PetroColors.TextDim, fontSize = 13.sp)
-                    }
-                } else {
-                    Text("برای این حرکت دستورالعملی ثبت نشده است.", color = PetroColors.TextMute, fontSize = 13.sp)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onFavorite) {
-                Text(if (ex.isFavorite) "★ حذف از علاقمندی‌ها" else "☆ افزودن به علاقمندی‌ها", color = PetroColors.Yellow)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("بستن", color = PetroColors.Brand) }
-        },
     )
 }
 

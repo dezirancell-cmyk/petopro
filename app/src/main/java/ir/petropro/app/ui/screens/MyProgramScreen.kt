@@ -17,6 +17,8 @@ import ir.petropro.app.ui.components.petroFieldColors
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,8 +31,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import ir.petropro.app.core.TimeUtils
+import ir.petropro.app.core.dayCaloriesSum
+import ir.petropro.app.core.trainingDayHeader
+import ir.petropro.app.database.DayEntity
+import ir.petropro.app.database.ProgramEntity
+import ir.petropro.app.network.ApiErrors
+import ir.petropro.app.network.DayCompleteRequest
+import ir.petropro.app.ui.WorkoutViewModel
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,7 +63,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.petropro.app.ui.Navigator
 import ir.petropro.app.ui.ProgramViewModel
-import ir.petropro.app.ui.Screen
 import ir.petropro.app.ui.ViewModelFactory
 import ir.petropro.app.ui.WaterViewModel
 import ir.petropro.app.ui.components.EmptyState
@@ -122,20 +132,42 @@ private fun TrainingContent(factory: ViewModelFactory, navigator: Navigator) {
             contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 110.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // دکمه‌ی سبز «+ برنامه جدید» بالای صفحه وب (.myprogram-action-row در
+            // app_js.js:7381؛ justify-content:flex-end یعنی در RTL سمت چپ): فرم
+            // درخواست برنامه‌ی تمرینی را باز می‌کند — در اندروید همان تب درخواست‌هاست.
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    LimeButton("برنامه جدید", icon = "plus", onClick = { navigator.selectTab("requests") })
+                }
+            }
             if (program == null) {
                 item { EmptyState("هنوز برنامه‌ای برای شما ثبت نشده است. پس از اتصال به اینترنت، همگام‌سازی کنید.") }
             } else {
-                item {
-                    PetroCard {
-                        Text(program.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = PetroColors.Brand)
-                        if (!program.notes.isNullOrBlank()) Text(program.notes, color = PetroColors.TextDim, fontSize = 13.sp)
+                if (ui.programs.isNotEmpty()) {
+                    item {
+                        ProgramTabs(
+                            programs = ui.programs,
+                            selectedId = ui.selectedProgramId,
+                            onSelect = { vm.selectProgram(it) },
+                        )
                     }
                 }
-                items(ui.days, key = { it.day.id }) { row ->
-                    PetroCard(onClick = { navigator.push(Screen.Workout(row.day.id)) }) {
-                        Text(row.day.dayName, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = PetroColors.Text)
-                        Text("${row.itemCount} حرکت", color = PetroColors.TextDim, fontSize = 13.sp)
+                item {
+                    // عنوان برنامه وب (section-title با آیکون، مثل ویرایش هفته)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TablerIcon("clipboard-list", tint = PetroColors.Brand, size = 20.dp)
+                            Text(program.title, fontWeight = FontWeight.Bold, color = PetroColors.Text, fontSize = 17.sp)
+                        }
+                        if (!program.notes.isNullOrBlank()) {
+                            Text(program.notes, color = PetroColors.TextDim, fontSize = 13.sp)
+                        }
                     }
+                }
+                // روزهای برنامه با کارت‌های حرکت، مثل وب (.athlete-day در app_js.js:7456) —
+                // دیگر ردیفِ جداگانه‌ی «رفتن به صفحه‌ی تمرین» نیست؛ تمرین همان‌جا انجام می‌شود.
+                items(ui.days, key = { it.day.id }) { row ->
+                    DayWorkoutSection(factory = factory, navigator = navigator, day = row.day)
                 }
                 // کارت «پیشرفت دوره» وب (.week-progress-card): درصد کلی ست‌ها +
                 // روزهای تکمیل‌شده + نوار ۱۲ قسمتی؛ دقیقاً بعد از روزها و قبل از
@@ -167,9 +199,6 @@ private fun TrainingContent(factory: ViewModelFactory, navigator: Navigator) {
                             color = PetroColors.TextDim, fontSize = 13.sp,
                         )
                     }
-                }
-                item {
-                    LimeButton("درخواست برنامه جدید", modifier = Modifier.fillMaxWidth(), onClick = { navigator.selectTab("requests") })
                 }
             }
         }
@@ -211,6 +240,142 @@ private fun TrainingContent(factory: ViewModelFactory, navigator: Navigator) {
             },
             dismissButton = { TextButton(onClick = { showWeek = false }) { Text("انصراف", color = PetroColors.TextDim) } },
         )
+    }
+}
+
+/**
+ * تب‌های برنامه وب (.planning-tabs/.planning-tab در css.css:1506): عنوان هر برنامه‌ی
+ * فعال؛ فعال = پس‌زمینه و حاشیه‌ی برند. ضربه روی تب برنامه را عوض می‌کند.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ProgramTabs(programs: List<ProgramEntity>, selectedId: Int?, onSelect: (Int) -> Unit) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        programs.forEach { p ->
+            val selected = p.id == selectedId
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (selected) PetroColors.Brand.copy(alpha = 0.14f) else PetroColors.Bg2)
+                    .border(1.dp, if (selected) PetroColors.Brand else PetroColors.Border, RoundedCornerShape(12.dp))
+                    .clickable { onSelect(p.id) }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    p.title,
+                    color = if (selected) PetroColors.Brand else PetroColors.Text,
+                    fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 160.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * یک روزِ برنامه با کارت‌های حرکت، مثل وب (.athlete-day در app_js.js:7456): سرِ روز
+ * (نام + نشان کالری + «N٪ انجام‌شده» یا دکمه‌ی «امروز انجام شد») و کارت‌های حرکتِ
+ * همان روز — همان ExerciseCard صفحه‌ی تمرین، با همان ثبت ست (آفلاین + Outbox).
+ */
+@Composable
+private fun DayWorkoutSection(factory: ViewModelFactory, navigator: Navigator, day: DayEntity) {
+    val container = factory.appContainer
+    val vm: WorkoutViewModel = viewModel(key = "workout-${day.id}", factory = ViewModelFactory(container, day.id))
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // سرِ روز وب (dayTotals/dayCalories در app_js.js:7320): ست‌ها بدون گرم‌کردن،
+    // فقط ست‌های ثبت‌شده شمرده می‌شوند.
+    val total = ui.exercises.sumOf { if (it.item.isWarmup) 0 else it.item.sets }
+    val done = ui.exercises.sumOf { ex -> if (ex.item.isWarmup) 0 else ex.logs.values.count { it.done } }
+    val calories = dayCaloriesSum(ui.exercises.flatMap { ex -> ex.logs.values.filter { it.done }.map { it.calories } })
+    val header = trainingDayHeader(total, done, calories)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                day.dayName, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                color = PetroColors.Text, modifier = Modifier.weight(1f),
+            )
+            if (header.calories > 0) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(99.dp)).background(PetroColors.Panel2)
+                        .border(1.dp, PetroColors.Border, RoundedCornerShape(99.dp))
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    TablerIcon("flame", tint = PetroColors.Yellow, size = 14.dp)
+                    Text(
+                        "${Formatters.weight(header.calories)} kcal",
+                        color = PetroColors.Yellow, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            if (header.showCompleteButton) {
+                // دکمه‌ی «امروز انجام شد» وب (app_js.js:7461): POST /api/days/{id}/complete
+                // با تاریخ امروز؛ توست وب «آفرین! ثبت شد 💪».
+                Box(
+                    Modifier.clip(RoundedCornerShape(99.dp))
+                        .background(Brush.horizontalGradient(listOf(PetroColors.Yellow, Color(0xFFD99A1F))))
+                        .clickable {
+                            scope.launch {
+                                try {
+                                    val resp = container.network.api.completeDay(
+                                        day.id, DayCompleteRequest(TimeUtils.todayTehran()),
+                                    )
+                                    val body = resp.body()
+                                    if (resp.isSuccessful && body?.ok == true) {
+                                        Toast.makeText(context, "آفرین! ثبت شد 💪", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        Toast.makeText(context, ApiErrors.message(resp) ?: "ثبت انجام نشد", Toast.LENGTH_SHORT).show()
+                                    }
+                                } catch (e: Exception) {
+                                    Toast.makeText(context, "بدون اینترنت نمی‌توان ثبت کرد", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TablerIcon("check", tint = Color(0xFF1B2436), size = 14.dp)
+                        Text("امروز انجام شد", color = Color(0xFF1B2436), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            } else {
+                Text(
+                    "${header.pct}٪ انجام‌شده",
+                    color = PetroColors.TextDim, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(PetroColors.Panel2)
+                        .border(1.dp, PetroColors.Border, RoundedCornerShape(99.dp))
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                )
+            }
+        }
+        ui.exercises.forEach { ex ->
+            ExerciseCard(
+                ex = ex,
+                api = container.network.api,
+                navigator = navigator,
+                getBodyWeight = vm::bodyWeightKg,
+                onToggle = { setNumber, doneFlag, values ->
+                    vm.logSet(
+                        ex, setNumber, doneFlag, values?.weightKg, values?.repsDone,
+                        values?.rpe, values?.setTimeSeconds, values?.calories, values?.painLevel, values?.note,
+                    )
+                },
+            )
+        }
     }
 }
 

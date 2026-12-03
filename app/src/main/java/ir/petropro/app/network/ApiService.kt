@@ -250,6 +250,10 @@ interface ApiService {
     @POST("api/weeks/{id}/toggle")
     suspend fun toggleWeekSet(@Path("id") id: Int, @Body body: WeekToggleRequest): Response<WeekToggleResponse>
 
+    /** «امروز انجام شد» سرِ روز در «برنامه من» وب (POST /api/days/{id}/complete در app_py.py:6791) */
+    @POST("api/days/{id}/complete")
+    suspend fun completeDay(@Path("id") id: Int, @Body body: DayCompleteRequest): Response<OkResponse>
+
     /** تاریخچه‌ی یک حرکت (openExerciseHistoryModal وب) — ۵ جلسه‌ی اخیر + رکورد شخصی */
     @GET("api/exercise-history/{id}")
     suspend fun exerciseHistory(@Path("id") id: Int): Response<ExerciseHistoryResponse>

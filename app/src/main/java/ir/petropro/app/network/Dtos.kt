@@ -263,6 +263,10 @@ data class DeviceRegisterRequest(
 @Serializable
 data class OkResponse(val ok: Boolean = false, val error: String? = null, val id: Int? = null)
 
+/** بدنه‌ی POST /api/days/{id}/complete وب (app_py.py:6791): تاریخ امروز (تهران). */
+@Serializable
+data class DayCompleteRequest(val date: String)
+
 @Serializable
 data class NotificationDto(
     val id: Int,

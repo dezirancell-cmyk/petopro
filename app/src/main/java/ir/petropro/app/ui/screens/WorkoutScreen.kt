@@ -60,7 +60,9 @@ import ir.petropro.app.ui.Navigator
 import ir.petropro.app.ui.ViewModelFactory
 import ir.petropro.app.ui.WorkoutViewModel
 import ir.petropro.app.ui.components.EmptyState
+import ir.petropro.app.ui.components.ExerciseDetailDialog
 import ir.petropro.app.ui.components.MuscleTag
+import ir.petropro.app.ui.components.exerciseDetailDto
 import ir.petropro.app.ui.components.PexAddSetButton
 import ir.petropro.app.ui.components.PexImage
 import ir.petropro.app.ui.components.PexNotchShape
@@ -139,8 +141,9 @@ internal fun ExerciseCard(
         item.nameFa ?: item.name
     }
     val nextSet = (1..maxOf(item.sets, 1)).firstOrNull { it !in doneNums } ?: (item.sets + 1)
-    var expanded by remember { mutableStateOf(false) }
     var showRest by remember { mutableStateOf(false) }
+    /** دیالوگ جزئیات حرکت وب (ضربه روی تصویر کارت، openExerciseDetail) */
+    var showDetail by remember { mutableStateOf(false) }
     var showSetLog by remember { mutableStateOf(false) }
     var setLogPrev by remember { mutableStateOf<SetLogEntity?>(null) }
     /** ستِ انتخاب‌شده برای مودال سوابق ست وب (ضربه روی تیک در نمای تمرین) */
@@ -170,7 +173,9 @@ internal fun ExerciseCard(
                         mediaKind = ex.mediaKind,
                         doneCount = doneNums.size,
                         showCount = item.sets > 0,
-                        onClick = { expanded = !expanded },
+                        // وب (app_js.js:7629): ضربه روی تصویر کارت، مودال جزئیات حرکت
+                        // را باز می‌کند (دستورالعمل همان‌جاست، نه زیر کارت).
+                        onClick = { showDetail = true },
                     )
                     Column(
                         Modifier
@@ -224,16 +229,9 @@ internal fun ExerciseCard(
                         }
                     }
                 }
-                if (!item.notes.isNullOrBlank()) {
-                    Text(item.notes, color = PetroColors.TextDim, fontSize = 13.sp)
-                }
-                if (ex.instructions.isNotBlank()) {
-                    Text(
-                        ex.instructions, color = PetroColors.TextDim, fontSize = 13.sp,
-                        maxLines = if (expanded) Int.MAX_VALUE else 3,
-                        modifier = Modifier.clickableNoRipple { expanded = !expanded },
-                    )
-                }
+                // کارت وب (.pex-card در app_js.js:7464) زیر ردیف ست‌ها توضیحی ندارد:
+                // نه یادداشت آیتم و نه دستورالعمل — دستورالعمل در دیالوگ جزئیات
+                // (ضربه روی تصویر) دیده می‌شود.
             }
         }
         // ردیف بالای کارت وب (.pex-notch-content با dir=ltr): ترتیب دقیق وب —
@@ -345,6 +343,17 @@ internal fun ExerciseCard(
                 onToggle(record.first, false, null)
             },
             onDismiss = { recordDialog = null },
+        )
+    }
+
+    // جزئیات حرکت وب (openExerciseDetail در app_js.js:7629): ضربه روی تصویر کارت.
+    if (showDetail) {
+        ExerciseDetailDialog(
+            ex = exerciseDetailDto(ex),
+            localMediaPath = ex.localMediaPath,
+            mediaKind = ex.mediaKind,
+            onFavorite = null,
+            onDismiss = { showDetail = false },
         )
     }
 
