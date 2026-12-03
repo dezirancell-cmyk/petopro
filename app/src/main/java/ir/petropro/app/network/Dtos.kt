@@ -490,7 +490,7 @@ data class RecDecideRequest(
 data class AiHistoryItem(val question: String = "", val response: String = "", @SerialName("created_at") val createdAt: String = "")
 
 @Serializable
-data class AiHistoryResponse(val ok: Boolean = false, val history: List<AiHistoryItem> = emptyList())
+data class AiHistoryResponse(val ok: Boolean = false, val history: List<AiHistoryItem> = emptyList(), val error: String? = null)
 
 @Serializable
 data class AiChatRequest(val question: String)
@@ -1163,9 +1163,8 @@ data class UserCheckinsResponse(val ok: Boolean = false, val checkins: List<User
  * فقط فیلدهای مجازِ هر نقش را می‌فرستد؛ برای مربی: username/full_name/panel_sub_days/
  * password/active، و role/coach_id/membership فقط برای مدیر.
  */
-@Serializable
-/**
- * ساخت/ویرایش کاربر — POST /api/users و PUT /api/users/{id} وب.
+ /**
+  * ساخت/ویرایش کاربر — POST /api/users و PUT /api/users/{id} وب.
  * نکته‌ی مهم (app_py.py): سرور بین «کلید نیست» و «کلید با مقدار null» فرق می‌گذارد؛
  * مثلاً panel_sub_days اگر اصلاً فرستاده نشود در ساخت پیش‌فرض ۷ روز می‌گیرد، ولی
  * اگر صراحتاً null فرستاده شود نامحدود می‌شود؛ در ویرایش هم null یعنی پاک‌کردنِ

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -494,7 +495,7 @@ private fun StationSlider(
                 val isActive = n == value
                 val isFilled = n <= value
                 val size = if (isActive) activeSize else 16.dp
-                val xPx = with(density) { (fraction * maxWidth).toPx() } - with(density) { size.toPx() } / 2
+                val xPx = with(density) { (maxWidth * fraction).toPx() } - with(density) { size.toPx() } / 2
                 Box(
                     Modifier.align(Alignment.CenterStart)
                         .offset { IntOffset(xPx.roundToInt(), 0) }

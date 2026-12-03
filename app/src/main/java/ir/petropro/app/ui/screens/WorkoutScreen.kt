@@ -92,12 +92,15 @@ fun WorkoutScreen(container: AppContainer, dayId: Int, navigator: Navigator? = n
             item { EmptyState("این روز دیگر در برنامه وجود ندارد (برنامه توسط مربی تغییر کرده است).") }
         }
         items(ui.exercises, key = { it.item.id }) { ex ->
-            ExerciseCard(ex, container.network.api, navigator, vm::bodyWeightKg) { setNumber, done, values ->
-                vm.logSet(
-                    ex, setNumber, done, values?.weightKg, values?.repsDone,
-                    values?.rpe, values?.setTimeSeconds, values?.calories, values?.painLevel, values?.note,
-                )
-            }
+            ExerciseCard(
+                ex, container.network.api, navigator, vm::bodyWeightKg,
+                onToggle = { setNumber, done, values ->
+                    vm.logSet(
+                        ex, setNumber, done, values?.weightKg, values?.repsDone,
+                        values?.rpe, values?.setTimeSeconds, values?.calories, values?.painLevel, values?.note,
+                    )
+                },
+            )
         }
     }
 }

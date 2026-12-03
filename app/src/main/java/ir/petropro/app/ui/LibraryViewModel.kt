@@ -47,7 +47,7 @@ data class LibraryUi(
     val libraries: List<LibraryDto> = emptyList(),
 )
 
-class LibraryViewModel(c: AppContainer) : ViewModel() {
+class LibraryViewModel(private val c: AppContainer) : ViewModel() {
     private val repo: LibraryRepository = c.libraryRepository
     private val scheduler = c.scheduler
 

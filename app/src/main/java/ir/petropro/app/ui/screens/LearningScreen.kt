@@ -118,7 +118,9 @@ fun LearningScreen(factory: ViewModelFactory) {
                 }
             }
         } else {
-            val wi = insights.weightIncrement
+            // insights یک StateFlow است و smart cast روی آن ممکن نیست؛ اول در متغیر محلی می‌گیریم.
+            val ins = insights
+            val wi = ins.weightIncrement
             item {
                 PetroCard {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -220,7 +222,7 @@ fun LearningScreen(factory: ViewModelFactory) {
                     }
                 }
             }
-            if (insights.totalDecisions > 0) {
+            if (ins.totalDecisions > 0) {
                 item {
                     PetroCard {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -228,7 +230,7 @@ fun LearningScreen(factory: ViewModelFactory) {
                                 "نوعِ پیشنهاد", "پذیرفته", "ویرایش‌شده", "ردشده", "نرخِ پذیرش",
                                 header = true,
                             )
-                            insights.typeStats.forEach { t ->
+                            ins.typeStats.forEach { t ->
                                 DecisionsRow(
                                     t.label, t.accepted.toString(), t.modified.toString(), t.rejected.toString(),
                                     t.acceptRate?.let { "$it٪" } ?: "—",

@@ -26,16 +26,16 @@ class SettingsRepository(private val api: ApiService) {
     suspend fun loadAll(): Result<SettingsBundle> {
         return try {
             val brandingResp = api.settingsBranding()
-            val branding = if (brandingResp.isSuccessful) brandingResp.body() else null
+            val branding = (if (brandingResp.isSuccessful) brandingResp.body() else null)
                 ?: return Result.failure(IllegalStateException(ApiErrors.message(brandingResp) ?: "دریافت تنظیمات انجام نشد"))
             val aiResp = api.settingsAiKey()
-            val aiKey = if (aiResp.isSuccessful) aiResp.body() else null
+            val aiKey = (if (aiResp.isSuccessful) aiResp.body() else null)
                 ?: return Result.failure(IllegalStateException(ApiErrors.message(aiResp) ?: "دریافت وضعیت AI انجام نشد"))
             val athResp = api.settingsAthletes()
-            val athletes = if (athResp.isSuccessful) athResp.body()?.athletes else null
+            val athletes = (if (athResp.isSuccessful) athResp.body()?.athletes else null)
                 ?: return Result.failure(IllegalStateException(ApiErrors.message(athResp) ?: "دریافت ورزشکاران انجام نشد"))
             val optResp = api.settingsResetOptions(null)
-            val categories = if (optResp.isSuccessful) optResp.body()?.categories else null
+            val categories = (if (optResp.isSuccessful) optResp.body()?.categories else null)
                 ?: return Result.failure(IllegalStateException(ApiErrors.message(optResp) ?: "دریافت دسته‌های پاکسازی انجام نشد"))
             Result.success(SettingsBundle(branding, aiKey, athletes, categories))
         } catch (e: Exception) {
