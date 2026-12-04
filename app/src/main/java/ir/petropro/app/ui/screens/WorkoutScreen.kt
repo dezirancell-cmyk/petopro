@@ -63,6 +63,11 @@ import ir.petropro.app.ui.components.EmptyState
 import ir.petropro.app.ui.components.ExerciseDetailDialog
 import ir.petropro.app.ui.components.MuscleTag
 import ir.petropro.app.ui.components.exerciseDetailDto
+import ir.petropro.app.ui.components.PEX_CARD_BORDER_WIDTH
+import ir.petropro.app.ui.components.PEX_HIST_MARGIN_START
+import ir.petropro.app.ui.components.PEX_SETTICK_GAP
+import ir.petropro.app.ui.components.PEX_STATS_GAP
+import ir.petropro.app.ui.components.PEX_TITLE_FONT_SIZE
 import ir.petropro.app.ui.components.PexAddSetButton
 import ir.petropro.app.ui.components.PexImage
 import ir.petropro.app.ui.components.PexNotchShape
@@ -185,7 +190,7 @@ internal fun ExerciseCard(
                     ) {
                         Row(
                             Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(PEX_STATS_GAP),
                         ) {
                             if (item.weightKg != null) {
                                 PexStatTile("weight", "کیلوگرم", Formatters.weight(item.weightKg), Modifier.weight(1f))
@@ -205,10 +210,13 @@ internal fun ExerciseCard(
                                 ) { showRest = true }
                             }
                         }
-                        FlowRow(
+                        // ردیف ست وب (.pex-setrow2 با .pex-setticks): دکمه‌ی «+» و تیک‌ها
+                        // در وب دو فاصله‌ی جدا دارند — ست‌رو ۷px و تیک‌ها ۵px (هر دو × ۰٫۹) —
+                        // پس دکمه و تیک‌ها دو ظرف جدا هستند، نه یک FlowRow با یک فاصله.
+                        Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (item.sets > 0) {
                                 PexAddSetButton(onClick = {
@@ -216,14 +224,20 @@ internal fun ExerciseCard(
                                     showSetLog = true
                                 })
                             }
-                            doneNums.forEach { n ->
-                                PexSetTick(pending = n in pendingNums) {
-                                    // وب (app_js.js:7805): ضربه روی تیکِ ستِ ثبت‌شده، مودال
-                                    // «سوابق ست» را باز می‌کند؛ «حذف این ست» آن را برمی‌دارد.
-                                    // در ویرایش هفته onTickClick همین مودال را از بیرون باز
-                                    // می‌کند؛ اینجا خود کارت آن را باز می‌کند.
-                                    if (onTickClick != null) onTickClick(n, ex.logs[n])
-                                    else recordDialog = n to ex.logs[n]
+                            FlowRow(
+                                Modifier.weight(1f, fill = false),
+                                horizontalArrangement = Arrangement.spacedBy(PEX_SETTICK_GAP),
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                doneNums.forEach { n ->
+                                    PexSetTick(pending = n in pendingNums) {
+                                        // وب (app_js.js:7805): ضربه روی تیکِ ستِ ثبت‌شده، مودال
+                                        // «سوابق ست» را باز می‌کند؛ «حذف این ست» آن را برمی‌دارد.
+                                        // در ویرایش هفته onTickClick همین مودال را از بیرون باز
+                                        // می‌کند؛ اینجا خود کارت آن را باز می‌کند.
+                                        if (onTickClick != null) onTickClick(n, ex.logs[n])
+                                        else recordDialog = n to ex.logs[n]
+                                    }
                                 }
                             }
                         }
@@ -266,11 +280,14 @@ internal fun ExerciseCard(
                 // دکمه‌ی تاریخچه‌ی وب (.pex-hist-btn): دایره‌ی ۳۲px با حاشیه و پس‌زمینه‌ی کم‌رنگ؛
                 // رنگ آیکون در وب color:var(--text) است (سفید)، نه TextDim — با TextDim
                 // در ۱۶dp فقط قوسِ بالای آیکون دیده می‌شد.
+                // وب به این دکمه margin-left:3px هم می‌دهد (css.css:1742)، پس از دکمه‌ی
+                // آسیب ۲٫۷dp فاصله‌ی اضافه دارد.
                 Box(
                     Modifier
+                        .padding(start = PEX_HIST_MARGIN_START)
                         .size(29.dp)
                         .background(PetroColors.TextDim.copy(alpha = 0.08f), CircleShape)
-                        .border(1.5.dp, PetroColors.Border, CircleShape)
+                        .border(PEX_CARD_BORDER_WIDTH, PetroColors.Border, CircleShape)
                         .clickable {
                             showHistory = true
                             historyLoading = true
@@ -296,8 +313,8 @@ internal fun ExerciseCard(
                     Text(
                         titleText,
                         color = if (allDone) PetroColors.TextMute else PetroColors.Text,
-                        // عنوان کارت وب (.pex-title): ‏16px‏.
-                        fontSize = 16.sp,
+                        // عنوان کارت وب (.pex-title): ‏16px‏ × ۰٫۹ (زوم کارت).
+                        fontSize = PEX_TITLE_FONT_SIZE,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = TextAlign.Start,
                         textDecoration = if (allDone) TextDecoration.LineThrough else null,

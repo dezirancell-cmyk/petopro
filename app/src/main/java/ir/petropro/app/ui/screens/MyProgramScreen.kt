@@ -9,7 +9,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
+import ir.petropro.app.R
 import ir.petropro.app.core.Formatters
 import ir.petropro.app.core.WEEK_PROGRESS_SEGMENTS
 import ir.petropro.app.core.weekProgress
@@ -20,11 +22,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -454,22 +458,30 @@ private fun WaterFab(factory: ViewModelFactory, modifier: Modifier = Modifier) {
     val vm: WaterViewModel = viewModel(factory = factory)
     val count by vm.count.collectAsStateWithLifecycle()
     Box(
-        modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(PetroColors.Panel2)
-            .clickable { vm.increment() },
+        modifier.size(48.dp).clickable { vm.increment() },
         contentAlignment = Alignment.Center,
     ) {
-        TablerIcon("glass", tint = PetroColors.Lime, size = 24.dp)
-        if (count > 0) {
-            Box(
-                Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp).size(20.dp)
-                    .clip(RoundedCornerShape(10.dp)).background(PetroColors.Yellow),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    Formatters.fa(count.toString()), color = Color(0xFF0F1420),
-                    fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
-                )
-            }
+        // لیوان آبی وب (.water-fab-img ‏46px‏؛ همان PNG وب، WATER_GLASS_ICON):
+        // وب مربع تیره ندارد — فقط خودِ لیوان شناور است.
+        Image(
+            painterResource(R.drawable.water_glass),
+            contentDescription = "آب",
+            modifier = Modifier.size(46.dp),
+        )
+        // شمارنده‌ی وب (.water-fab-count): همیشه دیده می‌شود (حتی «0»)، گوشه‌ی بالا-راست،
+        // عدد لاتین، ۱۱٫۵px با وزن ۹۰۰ و حاشیه‌ی ۲px به رنگ پس‌زمینه.
+        Box(
+            Modifier.align(Alignment.TopStart).offset(4.dp, (-4).dp)
+                .defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
+                .clip(RoundedCornerShape(10.dp)).background(PetroColors.Yellow)
+                .border(2.dp, PetroColors.Bg, RoundedCornerShape(10.dp))
+                .padding(horizontal = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                count.toString(), color = Color(0xFF0F1420),
+                fontSize = 11.5.sp, fontWeight = FontWeight.Black,
+            )
         }
     }
 }

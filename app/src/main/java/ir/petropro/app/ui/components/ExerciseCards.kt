@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
@@ -70,7 +71,32 @@ import kotlinx.coroutines.withContext
  *
  * نکته‌ی مقیاس: روی کارتِ ورزشکار وب `zoom:.9` دارد (.pex-card-wrap)، پس همه‌ی اندازه‌های
  * پیکسلیِ آن کارت در ۰٫۹ ضرب شده‌اند. کارتِ کتابخانه زوم ندارد و با همان پیکسل‌ها آمده است.
+ * ثابت‌های زیر همان اندازه‌های وب‌اند با زوم ۰٫۹ اعمال‌شده (نسخه‌ی ۰٫۱۳٫۴۳: پیش از آن چند
+ * اندازه — عنوان ۱۶، تگ ۹٫۵، آیکون/عدد کاشی ۲۳/۱۸ — با پیکسل خام وب آمده بود و کارت در
+ * اسکرین‌شات بلندتر و عنوانش زودتر بریده می‌شد).
  */
+
+/** عنوان کارت ورزشکار وب (.pex-title: ‏16px‏ × ۰٫۹). */
+val PEX_TITLE_FONT_SIZE = 14.4.sp
+/** تگ عضله وب (.pex-muscle-tag: ‏9.5px‏ و padding ‏5px 14px‏ × ۰٫۹). */
+val PEX_MUSCLE_TAG_FONT_SIZE = 8.55.sp
+val PEX_MUSCLE_TAG_PADDING = PaddingValues(horizontal = 12.6.dp, vertical = 4.5.dp)
+/** نشان «گرم‌کردن» وب (.pex-warmup-badge: ‏9px‏ × ۰٫۹). */
+val PEX_WARMUP_FONT_SIZE = 8.1.sp
+/** کاشی آمار وب (.pex-stat: آیکون ‏23px‏، برچسب ‏9.5px‏، عدد ‏18px‏ × ۰٫۹). */
+val PEX_STAT_ICON_SIZE = 20.7.dp
+val PEX_STAT_LABEL_FONT_SIZE = 8.55.sp
+val PEX_STAT_NUM_FONT_SIZE = 16.2.sp
+/** شمارنده‌ی ست‌های انجام‌شده وب (.pex-num: ‏13px‏ × ۰٫۹). */
+val PEX_NUM_FONT_SIZE = 11.7.sp
+/** فاصله‌ی کاشی‌های آمار وب (.pex-stats: ‏gap:5px‏ × ۰٫۹). */
+val PEX_STATS_GAP = 4.5.dp
+/** فاصله‌ی تیک‌های ست وب (.pex-setticks: ‏gap:5px‏ × ۰٫۹). */
+val PEX_SETTICK_GAP = 4.5.dp
+/** حاشیه‌ی ۱٫۵px وب (.pex-muscle-tag، .pex-hist-btn، .pex-addset-btn، .pex-settick) × ۰٫۹. */
+val PEX_CARD_BORDER_WIDTH = 1.35.dp
+/** فاصله‌ی اضافه‌ی دکمه‌ی تاریخچه از دکمه‌ی آسیب وب (.pex-notch-content button[data-history]{margin-left:3px} × ۰٫۹). */
+val PEX_HIST_MARGIN_START = 2.7.dp
 
 /** شکل کارت ورزشکار وب: بریدگیِ منحنیِ گوشه‌ی بالا-چپ + گوشه‌های ۱۸px بقیه‌ی اضلاع. */
 object PexNotchShape : Shape {
@@ -105,12 +131,12 @@ fun MuscleTag(text: String, modifier: Modifier = Modifier) {
     Box(
         modifier
             .background(PetroColors.Yellow.copy(alpha = 0.10f), RoundedCornerShape(99.dp))
-            .border(1.5.dp, PetroColors.Yellow.copy(alpha = 0.5f), RoundedCornerShape(99.dp))
-            .padding(horizontal = 13.dp, vertical = 5.dp),
+            .border(1.35.dp, PetroColors.Yellow.copy(alpha = 0.5f), RoundedCornerShape(99.dp))
+            .padding(PEX_MUSCLE_TAG_PADDING),
         contentAlignment = Alignment.Center,
     ) {
-        // تگ عضله وب (.pex-muscle-tag): ‏9.5px‏.
-        Text(text, color = PetroColors.Yellow, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        // تگ عضله وب (.pex-muscle-tag): ‏9.5px‏ × ۰٫۹.
+        Text(text, color = PetroColors.Yellow, fontSize = PEX_MUSCLE_TAG_FONT_SIZE, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -120,12 +146,12 @@ fun WarmupBadge(modifier: Modifier = Modifier) {
     Box(
         modifier
             .background(PetroColors.Panel2, RoundedCornerShape(99.dp))
-            .border(1.dp, PetroColors.Border, RoundedCornerShape(99.dp))
-            .padding(horizontal = 9.dp, vertical = 3.dp),
+            .border(0.9.dp, PetroColors.Border, RoundedCornerShape(99.dp))
+            .padding(horizontal = 9.dp, vertical = 2.7.dp),
         contentAlignment = Alignment.Center,
     ) {
-        // نشان گرم‌کردن وب (.pex-warmup-badge): ‏9px‏.
-        Text("گرم‌کردن", color = PetroColors.TextDim, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        // نشان گرم‌کردن وب (.pex-warmup-badge): ‏9px‏ × ۰٫۹.
+        Text("گرم‌کردن", color = PetroColors.TextDim, fontSize = PEX_WARMUP_FONT_SIZE, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -150,10 +176,10 @@ fun PexStatTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        TablerIcon(icon, size = 23.dp, tint = PetroColors.Yellow)
-        // برچسب و عدد کاشی آمار وب (.pex-stat-label ‏9.5px‏ و .pex-stat-num ‏18px‏).
-        Text(label, color = PetroColors.TextDim, fontSize = 9.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, color = PetroColors.Text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        TablerIcon(icon, size = PEX_STAT_ICON_SIZE, tint = PetroColors.Yellow)
+        // برچسب و عدد کاشی آمار وب (.pex-stat-label ‏9.5px‏ و .pex-stat-num ‏18px‏، هر دو × ۰٫۹).
+        Text(label, color = PetroColors.TextDim, fontSize = PEX_STAT_LABEL_FONT_SIZE, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, color = PetroColors.Text, fontSize = PEX_STAT_NUM_FONT_SIZE, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -163,7 +189,7 @@ fun PexAddSetButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier
             .size(29.dp)
-            .border(1.5.dp, PetroColors.Yellow, RoundedCornerShape(9.dp))
+            .border(PEX_CARD_BORDER_WIDTH, PetroColors.Yellow, RoundedCornerShape(9.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -182,7 +208,7 @@ fun PexSetTick(pending: Boolean, modifier: Modifier = Modifier, onClick: () -> U
             .size(29.dp)
             .background(PetroColors.Yellow.copy(alpha = if (pending) 0.75f else 1f), RoundedCornerShape(9.dp))
             .drawBehind {
-                val sw = 1.5.dp.toPx()
+                val sw = PEX_CARD_BORDER_WIDTH.toPx()
                 val inset = sw / 2f
                 drawRoundRect(
                     color = PetroColors.Yellow,
@@ -331,8 +357,8 @@ fun PexImage(
                     .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                // شمارنده‌ی ست‌های انجام‌شده وب (.pex-num): ‏13px‏.
-                Text(doneCount.toString(), color = PetroColors.Yellow, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                // شمارنده‌ی ست‌های انجام‌شده وب (.pex-num): ‏13px‏ × ۰٫۹.
+                Text(doneCount.toString(), color = PetroColors.Yellow, fontSize = PEX_NUM_FONT_SIZE, fontWeight = FontWeight.ExtraBold)
             }
         }
     }
