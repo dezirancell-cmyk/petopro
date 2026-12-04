@@ -61,8 +61,11 @@ fun TablerIcon(
     val g = remember(name) { TablerIcons.glyph(context, name) }
     val sp = with(LocalDensity.current) { size.toSp() }
     if (g == null) {
-        Box(modifier.size(size), contentAlignment = Alignment.Center) { Text(fallback, color = tint, fontSize = sp * 0.8f) }
+        Box(modifier.size(size), contentAlignment = Alignment.Center) { Text(fallback, color = tint, fontSize = sp * 0.8f, lineHeight = sp * 0.8f) }
     } else {
-        Box(modifier.size(size), contentAlignment = Alignment.Center) { Text(g.second, fontFamily = g.first, fontSize = sp, color = tint) }
+        // lineHeight برابر اندازه‌ی فونت (‏1em‏ = ارتفاع خط طبیعی فونت Tabler)؛ وگرنه Text ‏24sp‏
+        // ثابت را از bodyLarge ماتریال۳ به ارث می‌برد و گلیف در جعبه‌ی ۱۶dp از وسط می‌افتد
+        // و پایینش بریده می‌شود (‏+‏ در مودال ثبت ست به شکل ⊥ دیده می‌شد).
+        Box(modifier.size(size), contentAlignment = Alignment.Center) { Text(g.second, fontFamily = g.first, fontSize = sp, lineHeight = sp, color = tint) }
     }
 }

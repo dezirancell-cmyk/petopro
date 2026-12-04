@@ -97,6 +97,12 @@ val PEX_SETTICK_GAP = 4.5.dp
 val PEX_CARD_BORDER_WIDTH = 1.35.dp
 /** فاصله‌ی اضافه‌ی دکمه‌ی تاریخچه از دکمه‌ی آسیب وب (.pex-notch-content button[data-history]{margin-left:3px} × ۰٫۹). */
 val PEX_HIST_MARGIN_START = 2.7.dp
+/**
+ * ارتفاع خط طبیعی Vazirmatn (hhea ‏2100/-1100‏ روی ‏2048‏ = ۱٫۵۶۲۵×)؛ وب line-height:normal دارد.
+ * ‏Text‏ اندروید اگر lineHeight نگیرد، ۲۴sp ثابت را از bodyLarge ماتریال۳ به ارث می‌برد و
+ * جعبه‌ی متن را بلند می‌کند (تگ عضله ۷۰px به‌جای ۴۶px وب) و آیکون Tabler را از وسط می‌اندازد.
+ */
+const val PEX_LINE_HEIGHT_FACTOR = 1.5625f
 
 /** شکل کارت ورزشکار وب: بریدگیِ منحنیِ گوشه‌ی بالا-چپ + گوشه‌های ۱۸px بقیه‌ی اضلاع. */
 object PexNotchShape : Shape {
@@ -135,8 +141,9 @@ fun MuscleTag(text: String, modifier: Modifier = Modifier) {
             .padding(PEX_MUSCLE_TAG_PADDING),
         contentAlignment = Alignment.Center,
     ) {
-        // تگ عضله وب (.pex-muscle-tag): ‏9.5px‏ × ۰٫۹.
-        Text(text, color = PetroColors.Yellow, fontSize = PEX_MUSCLE_TAG_FONT_SIZE, fontWeight = FontWeight.Bold, maxLines = 1)
+        // تگ عضله وب (.pex-muscle-tag): ‏9.5px‏ × ۰٫۹؛ lineHeight طبیعی Vazirmatn وگرنه
+        // پیل با lineHeight ارثی ۲۴sp ماتریال۳ بلند می‌شود (۷۰px به‌جای ۴۶px وب).
+        Text(text, color = PetroColors.Yellow, fontSize = PEX_MUSCLE_TAG_FONT_SIZE, lineHeight = PEX_MUSCLE_TAG_FONT_SIZE * PEX_LINE_HEIGHT_FACTOR, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -150,8 +157,8 @@ fun WarmupBadge(modifier: Modifier = Modifier) {
             .padding(horizontal = 9.dp, vertical = 2.7.dp),
         contentAlignment = Alignment.Center,
     ) {
-        // نشان گرم‌کردن وب (.pex-warmup-badge): ‏9px‏ × ۰٫۹.
-        Text("گرم‌کردن", color = PetroColors.TextDim, fontSize = PEX_WARMUP_FONT_SIZE, fontWeight = FontWeight.Bold, maxLines = 1)
+        // نشان گرم‌کردن وب (.pex-warmup-badge): ‏9px‏ × ۰٫۹؛ lineHeight طبیعی Vazirmatn.
+        Text("گرم‌کردن", color = PetroColors.TextDim, fontSize = PEX_WARMUP_FONT_SIZE, lineHeight = PEX_WARMUP_FONT_SIZE * PEX_LINE_HEIGHT_FACTOR, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -177,9 +184,10 @@ fun PexStatTile(
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         TablerIcon(icon, size = PEX_STAT_ICON_SIZE, tint = PetroColors.Yellow)
-        // برچسب و عدد کاشی آمار وب (.pex-stat-label ‏9.5px‏ و .pex-stat-num ‏18px‏، هر دو × ۰٫۹).
-        Text(label, color = PetroColors.TextDim, fontSize = PEX_STAT_LABEL_FONT_SIZE, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, color = PetroColors.Text, fontSize = PEX_STAT_NUM_FONT_SIZE, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // برچسب و عدد کاشی آمار وب (.pex-stat-label ‏9.5px‏ و .pex-stat-num ‏18px‏، هر دو × ۰٫۹)؛
+        // lineHeight طبیعی Vazirmatn وگرنه کاشی‌ها با lineHeight ارثی ۲۴sp بلند می‌شوند.
+        Text(label, color = PetroColors.TextDim, fontSize = PEX_STAT_LABEL_FONT_SIZE, lineHeight = PEX_STAT_LABEL_FONT_SIZE * PEX_LINE_HEIGHT_FACTOR, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, color = PetroColors.Text, fontSize = PEX_STAT_NUM_FONT_SIZE, lineHeight = PEX_STAT_NUM_FONT_SIZE * PEX_LINE_HEIGHT_FACTOR, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -357,8 +365,9 @@ fun PexImage(
                     .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                // شمارنده‌ی ست‌های انجام‌شده وب (.pex-num): ‏13px‏ × ۰٫۹.
-                Text(doneCount.toString(), color = PetroColors.Yellow, fontSize = PEX_NUM_FONT_SIZE, fontWeight = FontWeight.ExtraBold)
+                // شمارنده‌ی ست‌های انجام‌شده وب (.pex-num): ‏13px‏ × ۰٫۹؛ lineHeight طبیعی Vazirmatn
+                // تا نشان با minHeight ‏20dp‏ وب (‏22px‏ × ۰٫۹) هم‌ارتفاع شود، نه ۲۴dp ارثی.
+                Text(doneCount.toString(), color = PetroColors.Yellow, fontSize = PEX_NUM_FONT_SIZE, lineHeight = PEX_NUM_FONT_SIZE * PEX_LINE_HEIGHT_FACTOR, fontWeight = FontWeight.ExtraBold)
             }
         }
     }
