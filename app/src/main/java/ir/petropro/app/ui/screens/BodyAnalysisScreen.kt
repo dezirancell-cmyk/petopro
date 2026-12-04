@@ -46,7 +46,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ir.petropro.app.core.BA_ACTIVITY_LEVELS
+import ir.petropro.app.core.REQ_BODY_TYPES
 import ir.petropro.app.core.REQ_DEFAULT_AGE
+import ir.petropro.app.core.REQ_DEFAULT_GENDER
 import ir.petropro.app.core.REQ_DEFAULT_HEIGHT
 import ir.petropro.app.core.REQ_DEFAULT_HIP
 import ir.petropro.app.core.REQ_DEFAULT_NECK
@@ -79,6 +81,7 @@ import ir.petropro.app.ui.components.AssetImage
 import ir.petropro.app.ui.components.BA_PX_IMAGE_HEIGHT
 import ir.petropro.app.ui.components.BaBtCard
 import ir.petropro.app.ui.components.ReqLabel
+import ir.petropro.app.ui.components.ReqGenderToggle
 import ir.petropro.app.ui.components.ReqStepper
 import ir.petropro.app.ui.components.AthletePicker
 import ir.petropro.app.ui.components.EmptyState
@@ -100,10 +103,6 @@ private val EQUIPMENT_OPTS = listOf(
 private val SESSION_OPTS = listOf(
     "lt30" to "کمتر از ۳۰ دقیقه", "t30_45" to "۳۰ تا ۴۵ دقیقه", "t45_60" to "۴۵ تا ۶۰ دقیقه",
     "t60_90" to "۶۰ تا ۹۰ دقیقه", "gt90" to "بیش از ۹۰ دقیقه",
-)
-private val BODY_TYPES = listOf(
-    "lean" to "لاغر", "fit" to "فرم", "average" to "متوسط",
-    "slightly_high" to "کمی بالا", "high" to "بالا", "very_high" to "خیلی بالا",
 )
 
 /**
@@ -436,7 +435,7 @@ private fun BodyAnalysisForm(
     onSubmit: suspend (BodyAnalysisCalculateRequest) -> Result<BodyAnalysisDto>,
     onSuccess: () -> Unit,
 ) {
-    var gender by remember { mutableStateOf(initial?.gender ?: "male") }
+    var gender by remember { mutableStateOf(initial?.gender ?: REQ_DEFAULT_GENDER) }
     var age by remember { mutableStateOf(initial?.age?.toString() ?: REQ_DEFAULT_AGE.toString()) }
     var height by remember { mutableStateOf(initial?.heightCm?.let { Formatters.weight(it) } ?: Formatters.weight(REQ_DEFAULT_HEIGHT)) }
     var weight by remember { mutableStateOf(initial?.weightKg?.let { Formatters.weight(it) } ?: Formatters.weight(REQ_DEFAULT_WEIGHT)) }
@@ -477,35 +476,38 @@ private fun BodyAnalysisForm(
             )
         }
         item {
-            Text("جنسیت", color = PetroColors.Text, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChipOption("مرد", gender == "male") { gender = "male" }
-                ChipOption("زن", gender == "female") { gender = "female" }
-            }
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ReqLabel("cake", "سن")
-                    ReqStepper(age.toDoubleOrNull() ?: REQ_DEFAULT_AGE.toDouble(), step = 1.0, min = 8.0, max = 100.0) { age = it.toInt().toString() }
+            // شبکه‌ی مشخصات وب (.req-grid — در موبایل ۲ ستونه): ردیف اول سن | قد،
+            // ردیف دوم وزن | جنسیت؛ فاصله‌ی ستون‌ها ۱۴px و فاصله‌ی ردیف‌ها ۱۴px (margin بالای label وب).
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ReqLabel("cake", "سن")
+                        ReqStepper(age.toDoubleOrNull() ?: REQ_DEFAULT_AGE.toDouble(), step = 1.0, min = 8.0, max = 100.0) { age = it.toInt().toString() }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ReqLabel("ruler-2", "قد (سانتی‌متر)")
+                        ReqStepper(Formatters.normalizeDigits(height).toDoubleOrNull() ?: REQ_DEFAULT_HEIGHT, step = 1.0, min = 100.0, max = 250.0) { height = Formatters.weight(it) }
+                    }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ReqLabel("ruler-2", "قد (سانتی‌متر)")
-                    ReqStepper(Formatters.normalizeDigits(height).toDoubleOrNull() ?: REQ_DEFAULT_HEIGHT, step = 1.0, min = 100.0, max = 250.0) { height = Formatters.weight(it) }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ReqLabel("weight", "وزن (کیلوگرم)")
-                    ReqStepper(Formatters.normalizeDigits(weight).toDoubleOrNull() ?: REQ_DEFAULT_WEIGHT, step = 1.0, min = 30.0, max = 300.0) { weight = Formatters.weight(it) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ReqLabel("weight", "وزن (کیلوگرم)")
+                        ReqStepper(Formatters.normalizeDigits(weight).toDoubleOrNull() ?: REQ_DEFAULT_WEIGHT, step = 1.0, min = 30.0, max = 300.0) { weight = Formatters.weight(it) }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ReqLabel("gender-bigender", "جنسیت", required = true)
+                        ReqGenderToggle(gender) { gender = it }
+                    }
                 }
             }
         }
         item {
             Text("فرم بدن", color = PetroColors.Text, fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                for ((key, label) in BODY_TYPES) {
+                for ((key, file, label) in REQ_BODY_TYPES) {
                     val id = "${gender}_$key"
                     val selected = bodyType == id
-                    BaBtCard("/static/body-types/$gender/$key.webp", label, selected) {
+                    BaBtCard("/static/body-types/$gender/$file.webp", label, selected) {
                         bodyType = if (selected) "" else id
                     }
                 }

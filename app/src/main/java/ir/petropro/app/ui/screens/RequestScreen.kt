@@ -78,6 +78,7 @@ import ir.petropro.app.ui.ViewModelFactory
 import ir.petropro.app.ui.components.BaBtCard
 import ir.petropro.app.ui.components.BA_PX_IMAGE_HEIGHT
 import ir.petropro.app.ui.components.ReqLabel
+import ir.petropro.app.ui.components.ReqGenderToggle
 import ir.petropro.app.ui.components.ReqStepper
 import ir.petropro.app.ui.components.EmptyState
 import ir.petropro.app.ui.components.PetroCard
@@ -420,9 +421,9 @@ private fun AthleteRequestForm(
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             ReqLabel("user-scan", "فرم بدن (اختیاری — اگر اندازه‌گیری وارد کنید اولویت با آن است)")
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                for ((key, label) in REQ_BODY_TYPES) {
+                                for ((key, file, label) in REQ_BODY_TYPES) {
                                     val id = "${gender}_$key"
-                                    BaBtCard("/static/body-types/$gender/$key.webp", label, bodyType == id) {
+                                    BaBtCard("/static/body-types/$gender/$file.webp", label, bodyType == id) {
                                         bodyType = if (bodyType == id) "" else id
                                     }
                                 }
@@ -795,33 +796,6 @@ private fun ReqTypeTile(icon: String, label: String, selected: Boolean, modifier
         }
     }
 }
-
-/** کلید دوگزینه‌ای جنسیت وب (.req-gender-toggle): مرد | زن، ارتفاع 42dp. */
-@Composable
-private fun ReqGenderToggle(selected: String, onSelect: (String) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(9.dp))
-            .border(1.dp, PetroColors.Border, RoundedCornerShape(9.dp)),
-    ) {
-        ReqGenderOpt("مرد", selected == "male", Modifier.weight(1f)) { onSelect("male") }
-        Box(Modifier.width(1.dp).fillMaxHeight().background(PetroColors.Border))
-        ReqGenderOpt("زن", selected == "female", Modifier.weight(1f)) { onSelect("female") }
-    }
-}
-
-@Composable
-private fun ReqGenderOpt(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier.fillMaxHeight().then(
-            if (selected) Modifier.background(Brush.horizontalGradient(listOf(PetroColors.Brand, PetroColors.Brand2)))
-            else Modifier.background(PetroColors.Panel2),
-        ).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, color = if (selected) Color.White else PetroColors.TextDim, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold)
-    }
-}
-
 
 /** گروه چک‌باکس وب (.req-check-group): شبکه‌ی ۲ ستونه از کارت‌های چک‌باکس. */
 @Composable

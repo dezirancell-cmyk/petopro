@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -37,8 +40,37 @@ import ir.petropro.app.ui.theme.PetroColors
 fun ReqLabel(icon: String, text: String, required: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
         TablerIcon(icon, tint = PetroColors.Brand, size = 16.dp)
-        Text(text, color = PetroColors.Brand, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
-        if (required) Text("*", color = PetroColors.Red, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = PetroColors.Brand, fontSize = 13.5.sp, lineHeight = 13.5.sp * PEX_LINE_HEIGHT_FACTOR, fontWeight = FontWeight.Bold)
+        if (required) Text("*", color = PetroColors.Red, fontSize = 13.5.sp, lineHeight = 13.5.sp * PEX_LINE_HEIGHT_FACTOR, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** ارتفاع کلید دوگزینه‌ای جنسیت وب (.req-gender-toggle: ‏height:42px‏). */
+val REQ_GENDER_TOGGLE_HEIGHT = 42.dp
+
+/** کلید دوگزینه‌ای جنسیت وب (.req-gender-toggle): مرد | زن، ارتفاع 42dp، گزینه‌ی انتخاب‌شده گرادیان برند. */
+@Composable
+fun ReqGenderToggle(selected: String, onSelect: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(REQ_GENDER_TOGGLE_HEIGHT).clip(RoundedCornerShape(9.dp))
+            .border(1.dp, PetroColors.Border, RoundedCornerShape(9.dp)),
+    ) {
+        ReqGenderOpt("مرد", selected == "male", Modifier.weight(1f)) { onSelect("male") }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(PetroColors.Border))
+        ReqGenderOpt("زن", selected == "female", Modifier.weight(1f)) { onSelect("female") }
+    }
+}
+
+@Composable
+private fun ReqGenderOpt(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.fillMaxHeight().then(
+            if (selected) Modifier.background(Brush.horizontalGradient(listOf(PetroColors.Brand, PetroColors.Brand2)))
+            else Modifier.background(PetroColors.Panel2),
+        ).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = if (selected) Color.White else PetroColors.TextDim, fontSize = 13.5.sp, lineHeight = 13.5.sp * PEX_LINE_HEIGHT_FACTOR, fontWeight = FontWeight.ExtraBold)
     }
 }
 
@@ -73,7 +105,7 @@ fun ReqStepper(value: Double, step: Double, min: Double, max: Double, onValueCha
                 text = Formatters.fa(normalized)
                 normalized.toDoubleOrNull()?.let { onValueChange(minOf(max, maxOf(min, it))) }
             },
-            textStyle = TextStyle(color = PetroColors.Text, fontSize = 14.sp, textAlign = TextAlign.Center),
+            textStyle = TextStyle(color = PetroColors.Text, fontSize = 14.sp, lineHeight = 14.sp * PEX_LINE_HEIGHT_FACTOR, textAlign = TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.weight(1f).padding(vertical = 9.dp),

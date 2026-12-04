@@ -20,10 +20,13 @@ const val REQ_DEFAULT_WAIST = 80.0
 const val REQ_DEFAULT_NECK = 38.0
 const val REQ_DEFAULT_HIP = 95.0
 
-/** گزینه‌های «فرم بدن» وب (BODY_TYPES در BodyAnalysisScreen؛ همان فهرست وب). */
+/**
+ * گزینه‌های «فرم بدن» وب (همان فهرست BA_BODY_TYPES): سه‌تایی (کلیدِ شناسه، نام فایل، برچسب)؛
+ * شناسه‌ی سرور خط زیر دارد (‏male_slightly_high‏) ولی نام فایل وب خط تیره دارد (‏slightly-high.webp‏).
+ */
 val REQ_BODY_TYPES = listOf(
-    "lean" to "لاغر", "fit" to "فرم", "average" to "متوسط",
-    "slightly_high" to "کمی بالا", "high" to "بالا", "very_high" to "خیلی بالا",
+    Triple("lean", "lean", "لاغر"), Triple("fit", "fit", "فرم"), Triple("average", "average", "متوسط"),
+    Triple("slightly_high", "slightly-high", "کمی بالا"), Triple("high", "high", "بالا"), Triple("very_high", "very-high", "خیلی بالا"),
 )
 
 /**
