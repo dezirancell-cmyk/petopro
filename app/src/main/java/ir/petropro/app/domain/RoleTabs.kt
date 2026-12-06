@@ -3,12 +3,14 @@ package ir.petropro.app.domain
 data class TabDef(val key: String, val label: String, val icon: String)
 
 /**
- * ساختار تب‌های هر نقش، دقیقاً مطابق TABS / CORE_TAB_KEYS / EXTRA_TAB_KEYS در وب (varzesh510.py).
+ * ساختار تب‌های هر نقش، دقیقاً مطابق TABS / CORE_TAB_KEYS / EXTRA_TAB_KEYS در وب (نسخه‌ی ۵۲۱).
  * فقط تب‌هایی که در اپ پیاده‌سازی شده‌اند (IMPLEMENTED) نمایش داده می‌شوند؛ هیچ دکمه‌ی بی‌عملکردی نمی‌سازیم.
  * با پیشرفت فازها کلیدها به IMPLEMENTED اضافه می‌شوند.
+ * [نسخه‌ی ۰٫۱۳٫۴۸] تبِ «بیشتر» (more) در منوی شناورِ مربی/مدیر/مدیرکل + نقشِ «مدیر» (sub_admin).
  */
 object RoleTabs {
     const val ADMIN = "admin"
+    const val SUB_ADMIN = "sub_admin"
     const val COACH = "coach"
     const val ATHLETE = "athlete"
     const val PRO_ATHLETE = "pro_athlete"
@@ -27,6 +29,7 @@ object RoleTabs {
     private val injuries = TabDef("injuries", "آسیب‌دیدگی", "bandage")
     private val athletesProgress = TabDef("athletes_progress", "پیشرفت ورزشکاران", "chart-bar")
     private val library = TabDef("library", "کتابخانه دستگاه‌ها", "barbell")
+    private val more = TabDef("more", "بیشتر", "dots")
 
     private val ALL: Map<String, List<TabDef>> = mapOf(
         ADMIN to listOf(
@@ -35,12 +38,21 @@ object RoleTabs {
             TabDef("learning", "یادگیریِ داده‌محور", "chart-dots"), coachAssistant,
             TabDef("ai_audit", "بازرسیِ AI Coach", "shield-check"),
             TabDef("requests", "درخواست‌های برنامه", "inbox"), injuries, athletesProgress,
-            TabDef("settings", "تنظیمات", "settings"),
+            TabDef("settings", "تنظیمات", "settings"), more,
+        ),
+        // [نسخه‌ی ۰٫۱۳٫۴۸] «مدیر» (sub_admin) — ادمینِ محدودِ وب (نسخه‌ی ۵۲۰): همه‌ی تب‌های
+        // مدیرکل به‌جز یادگیری، بازرسی و تنظیمات. «ورزشکاران من» ندارد (مخصوص مربی است)؛
+        // مدیریتِ کاربرها از تب «کاربران» انجام می‌شود.
+        SUB_ADMIN to listOf(
+            dashboard, myprogram, progress,
+            TabDef("users", "کاربران", "users"), library, programs, nutrition, checkin, analysis, recommendations,
+            coachAssistant,
+            TabDef("requests", "درخواست‌های برنامه", "inbox"), injuries, athletesProgress, more,
         ),
         COACH to listOf(
             dashboard, myprogram, progress,
             TabDef("athletes", "ورزشکاران من", "users"), programs, nutrition, library, checkin, analysis,
-            recommendations, coachAssistant, injuries, athletesProgress,
+            recommendations, coachAssistant, injuries, athletesProgress, more,
         ),
         // در وب TABS ورزشکار ۶ عضو دارد (…، ai_coach و recommendations) ولی EXTRA_TAB_KEYS او فقط
         // ['ai_coach'] است؛ recommendations فقط در EXTRA پروست و برای ورزشکار عادی نمایش داده نمی‌شود.
@@ -52,15 +64,16 @@ object RoleTabs {
 
     /** تب‌های اصلی منوی شناور پایین (CORE_TAB_KEYS در وب) */
     private val CORE: Map<String, List<String>> = mapOf(
-        ADMIN to listOf("dashboard", "myprogram", "progress"),
-        COACH to listOf("dashboard", "myprogram", "progress"),
+        ADMIN to listOf("dashboard", "myprogram", "progress", "more"),
+        SUB_ADMIN to listOf("dashboard", "myprogram", "progress", "more"),
+        COACH to listOf("dashboard", "myprogram", "progress", "more"),
         ATHLETE to listOf("dashboard", "readiness", "myprogram", "progress"),
         PRO_ATHLETE to listOf("dashboard", "readiness", "myprogram", "progress"),
     )
 
     /** تب‌هایی که تا این فاز در اپ کار می‌کنند */
     val IMPLEMENTED: Set<String> = setOf(
-        "dashboard", "myprogram", "readiness", "progress", "injuries",
+        "dashboard", "myprogram", "readiness", "progress", "more", "injuries",
         "recommendations", "ai_coach", "library", "requests", "athlete_analysis",
         "programs", "nutrition", "athletes_progress", "athletes", "checkin", "users", "learning", "ai_audit", "settings",
         "ai_coach_assistant",
@@ -78,7 +91,8 @@ object RoleTabs {
         return available(role).filter { it.key in keys }
     }
 
-    /** تب‌های غیرِ منوی پایین؛ در وب به‌صورت دکمه‌های موزاییکی بالای داشبورد می‌آیند */
+    /** تب‌های غیرِ منوی پایین؛ برای ورزشکار به‌صورت دکمه بالای داشبورد می‌آیند و
+     *  برای مربی/مدیر/مدیرکل در صفحه‌ی تبِ «بیشتر» (مثل وب از نسخه‌ی ۵۲۰). */
     fun extras(role: String?): List<TabDef> {
         val keys = CORE.getValue(roleOrDefault(role))
         return available(role).filter { it.key !in keys }

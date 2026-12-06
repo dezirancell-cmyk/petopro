@@ -45,6 +45,7 @@ import ir.petropro.app.core.fmtMembership
 import ir.petropro.app.core.userRoleFilters
 import ir.petropro.app.core.userRowActions
 import ir.petropro.app.core.UserRowAction
+import ir.petropro.app.domain.RoleTabs
 import ir.petropro.app.network.UserDto
 import ir.petropro.app.ui.AthletesViewModel
 import ir.petropro.app.ui.Navigator
@@ -79,6 +80,7 @@ fun UsersScreen(factory: ViewModelFactory, navigator: Navigator, role: String?) 
     val athletesVm: AthletesViewModel = viewModel(factory = factory)
     val users by vm.users.collectAsStateWithLifecycle()
     val coaches by vm.coaches.collectAsStateWithLifecycle()
+    val managers by vm.managers.collectAsStateWithLifecycle()
     val loading by vm.loading.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val notice by vm.notice.collectAsStateWithLifecycle()
@@ -209,8 +211,12 @@ fun UsersScreen(factory: ViewModelFactory, navigator: Navigator, role: String?) 
     if (showCreateUser || userModal != null) {
         UserFormDialog(
             existing = userModal,
-            isAdmin = true,
+            // [نسخه‌ی ۰٫۱۳٫۴۸] تغییرِ نقش فقط با مدیرکل؛ مدیرِ مجموعه هم مثل مدیرکل
+            // نامِ کاربری/مربی/اشتراکِ کاربرِ مجموعه‌ی خودش را تغییر می‌دهد (وبِ ۵۲۰).
+            isAdmin = role == RoleTabs.ADMIN,
+            canManageUsers = role == RoleTabs.ADMIN || role == RoleTabs.SUB_ADMIN,
             coaches = coaches,
+            managers = managers,
             onHistoryClick = {
                 userModal?.let {
                     historyTarget = it
@@ -231,7 +237,8 @@ fun UsersScreen(factory: ViewModelFactory, navigator: Navigator, role: String?) 
             membershipUser = historyUser ?: u,
             rows = historyRows,
             loading = historyLoading,
-            isAdmin = true,
+            // [نسخه‌ی ۰٫۱۳٫۴۸] مدیرِ مجموعه هم مثل مدیرکل می‌تواند جلساتِ اشتباه را ویرایش/حذف کند (وبِ ۵۲۰).
+            isAdmin = role == RoleTabs.ADMIN || role == RoleTabs.SUB_ADMIN,
             canSelfCheckin = false,
             showBack = true,
             onSelfCheckinClick = {},
@@ -371,6 +378,7 @@ private fun RoleBadge(role: String, label: String) {
     } else {
         val color = when (role) {
             "admin" -> PetroColors.Brand
+            "sub_admin" -> Color(0xFF22D3EE)
             "coach" -> Color(0xFFA78BFA)
             else -> PetroColors.Green
         }

@@ -57,6 +57,7 @@ import ir.petropro.app.ui.screens.AdminSettingsScreen
 import ir.petropro.app.ui.screens.AiAuditScreen
 import ir.petropro.app.ui.screens.LearningScreen
 import ir.petropro.app.ui.screens.LogoutDialog
+import ir.petropro.app.ui.screens.MoreScreen
 import ir.petropro.app.ui.screens.InjuryListScreen
 import ir.petropro.app.ui.screens.MyProgramScreen
 import ir.petropro.app.ui.screens.NotificationsScreen
@@ -74,7 +75,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 private fun roleFa(role: String?) = when (role) {
-    RoleTabs.ADMIN -> "مدیر"
+    RoleTabs.ADMIN -> "مدیرکل"
+    RoleTabs.SUB_ADMIN -> "مدیر"
     RoleTabs.COACH -> "مربی"
     RoleTabs.PRO_ATHLETE -> "ورزشکار پرو"
     else -> "ورزشکار"
@@ -144,6 +146,7 @@ fun AppRoot(container: AppContainer, routeFlow: StateFlow<String?>, onRouteConsu
             when (screen) {
                 is Screen.Tab -> when (screen.key) {
                     "dashboard" -> DashboardScreen(container, factory, role, navigator, online, syncing, pending, unread)
+                    "more" -> MoreScreen(factory, role, navigator)
                     "myprogram" -> MyProgramScreen(factory, navigator, role)
                     "readiness" -> CheckinScreen(factory)
                     "progress" -> ProgressScreen(factory, role) { w, athleteId ->
@@ -245,9 +248,11 @@ private fun TopBar(
             if (!canBack) {
                 // رنگ نشان نقش در وب: ورزشکار معمولی خاکستری، ورزشکار پرو سبز (تأیید با ورود زنده‌ی سینا).
                 // نشان نقش وب: ورزشکار معمولی خاکستری، مدیر آبی (role-badge)، بقیه سبز.
+                // [نسخه‌ی ۰٫۱۳٫۴۸] مدیرکل آبی، «مدیر» فیروزه‌ای (#22d3ee، role-badge.sub_admin وب).
                 val badgeColor = when (role) {
                     RoleTabs.ATHLETE -> PetroColors.TextDim
                     RoleTabs.ADMIN -> PetroColors.Brand
+                    RoleTabs.SUB_ADMIN -> Color(0xFF22D3EE)
                     else -> PetroColors.Green
                 }
                 Box(

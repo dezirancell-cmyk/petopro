@@ -52,6 +52,17 @@ class AthletesRepository(private val api: ApiService) {
         }
     }
 
+    /** مدیران (sub_admin) — GET /api/users?role=sub_admin وب (برای فیلد «مدیرِ این مربی») */
+    suspend fun managers(): Result<List<CoachDto>> {
+        return try {
+            val resp = api.users("sub_admin")
+            if (!resp.isSuccessful) return Result.failure(IllegalStateException(ApiErrors.message(resp) ?: "دریافت فهرست مدیران انجام نشد"))
+            Result.success(resp.body()?.users.orEmpty().map { CoachDto(it.id, it.fullName ?: "") })
+        } catch (e: Exception) {
+            Result.failure(IllegalStateException("بدون اینترنت نمی‌توان فهرست مدیران را گرفت"))
+        }
+    }
+
     /** ورزشکاران مربی — GET /api/users?role=athlete وب */
     suspend fun athletes(): Result<List<UserDto>> {
         return try {
@@ -120,6 +131,7 @@ class AthletesRepository(private val api: ApiService) {
         body.password?.let { put("password", it) }
         body.active?.let { put("active", it) }
         putNullableInt("coach_id", body.coachId, body.explicitNulls)
+        putNullableInt("manager_id", body.managerId, body.explicitNulls)
         putNullableInt("membership_days", body.membershipDays, body.explicitNulls)
         putNullableInt("membership_sessions", body.membershipSessions, body.explicitNulls)
         putNullableInt("panel_sub_days", body.panelSubDays, body.explicitNulls)

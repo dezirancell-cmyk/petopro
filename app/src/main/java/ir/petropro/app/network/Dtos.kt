@@ -37,6 +37,8 @@ data class UserDto(
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("invited_by_name") val invitedByName: String? = null,
     @SerialName("invited_count") val invitedCount: Int? = null,
+    // [نسخه‌ی ۰٫۱۳٫۴۸] مدیرِ این کاربر (invited_by وب) — مقدارِ اولیه‌ی فیلد «مدیرِ این مربی».
+    @SerialName("invited_by") val invitedBy: Int? = null,
 )
 
 @Serializable
@@ -641,6 +643,9 @@ data class DashboardStatsDto(
     @SerialName("pending_injuries") val pendingInjuries: Int? = null,
     @SerialName("sessions_done") val sessionsDone: Int? = null,
     @SerialName("body_analyses_count") val bodyAnalysesCount: Int? = null,
+    // [نسخه‌ی ۰٫۱۳٫۴۸] برنامه‌هایِ خودِ کاربرِ واردشده (وبِ ۵۲۱) — کاشی «برنامه من» در
+    // موزاییکِ یکسانِ همه‌ی نقش‌ها از این می‌خواند؛ programs برای staff شمارِ مجموعه است.
+    @SerialName("my_programs") val myPrograms: Int? = null,
     @SerialName("membership_days") val membershipDays: Int? = null,
     @SerialName("membership_days_remaining") val membershipDaysRemaining: Int? = null,
     @SerialName("membership_sessions") val membershipSessions: Int? = null,
@@ -1187,6 +1192,8 @@ data class UserUpsertRequest(
     @SerialName("membership_days") val membershipDays: Int? = null,
     @SerialName("membership_sessions") val membershipSessions: Int? = null,
     @SerialName("self_checkin_allowed") val selfCheckinAllowed: Boolean? = null,
+    // [نسخه‌ی ۰٫۱۳٫۴۸] مدیرِ این مربی (manager_id وب) — فقط وقتی نقش «مربی» است فرستاده می‌شود.
+    @SerialName("manager_id") val managerId: Int? = null,
     @Transient val explicitNulls: Set<String> = emptySet(),
 )
 

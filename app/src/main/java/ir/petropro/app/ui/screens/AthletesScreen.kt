@@ -310,8 +310,10 @@ fun PanelSubCell(user: UserDto) {
  * - محدوده‌ی مربی: نام کاربری (شماره موبایل؛ در ویرایش غیرقابل‌تغییر)، نام کامل،
  *   مدت اشتراک پنل (روز؛ خالی = نامحدود؛ در ساخت پیش‌فرض ۷)، رمز عبور (در ساخت
  *   اجباری، در ویرایش فقط برای تغییر)، «فعال باشد» (فقط ویرایش).
- * - محدوده‌ی مدیر (isAdmin): به‌علاوه نقش (مربی/ورزشکار/ورزشکار پرو؛ در ساخت
- *   پیش‌فرض مربی، مثل اولین گزینه‌ی select وب؛ برای حسابِ خودِ مدیر پنهان)، مربی
+ * - محدوده‌ی مدیر (isAdmin): به‌علاوه نقش (مربی/ورزشکار/ورزشکار پرو/مدیر؛ در ساخت
+ *   پیش‌فرض مربی، مثل اولین گزینه‌ی select وب؛ برای حسابِ خودِ مدیر پنهان) و
+ *   «مدیرِ این مربی» (فقط وقتی نقش «مربی» است).
+ * - محدوده‌ی مدیرِ مجموعه (canManageUsers = مدیرکل یا مدیر): به‌علاوه مربی
  *   (فقط برای ورزشکار؛ «بدون مربی» = پاک‌کردن)، اشتراک باشگاه (روز/جلسه) و
  *   «اجازه‌ی ثبتِ حضور توسط خودِ کاربر» (فقط برای ورزشکار)، نام کاربری در ویرایش
  *   قابل‌تغییر، و دکمه‌ی «تاریخچه جلسات» در ویرایش ورزشکار. اشتراک پنل برای حسابِ
@@ -324,6 +326,10 @@ fun UserFormDialog(
     onSave: (UserUpsertRequest) -> Unit,
     isAdmin: Boolean = false,
     coaches: List<CoachDto> = emptyList(),
+    // [نسخه‌ی ۰٫۱۳٫۴۸] مدیرِ مجموعه هم می‌تواند کاربرِ مجموعه‌ی خودش را ویرایش کند
+    // (نامِ کاربری/مربی/اشتراک)؛ تغییرِ نقش فقط با مدیرکل است (isAdmin).
+    canManageUsers: Boolean = false,
+    managers: List<CoachDto> = emptyList(),
     onHistoryClick: (() -> Unit)? = null,
 ) {
     val isEdit = existing != null
@@ -338,11 +344,13 @@ fun UserFormDialog(
     var fullName by remember { mutableStateOf(existing?.fullName.orEmpty()) }
     var selectedRole by remember {
         mutableStateOf(
-            existing?.role?.takeIf { it == "coach" || it == "athlete" || it == "pro_athlete" }
+            existing?.role?.takeIf { it == "coach" || it == "athlete" || it == "pro_athlete" || it == "sub_admin" }
                 ?: defaultNewUserRole(isAdmin),
         )
     }
     var coachId by remember { mutableStateOf(existing?.coachId) }
+    // [نسخه‌ی ۰٫۱۳٫۴۸] مدیرِ این مربی (از invited_by وب).
+    var managerId by remember { mutableStateOf(existing?.invitedBy) }
     var membershipDays by remember { mutableStateOf(existing?.membershipDays?.toString().orEmpty()) }
     var membershipSessions by remember { mutableStateOf(existing?.membershipSessions?.toString().orEmpty()) }
     var selfCheckin by remember { mutableStateOf(existing?.selfCheckinAllowed ?: false) }
@@ -353,7 +361,7 @@ fun UserFormDialog(
     var showPassword by remember { mutableStateOf(false) }
     var active by remember { mutableStateOf(existing?.active ?: true) }
 
-    val fields = userModalFields(isAdmin, isEdit, existing?.role, selectedRole)
+    val fields = userModalFields(isAdmin, isEdit, existing?.role, selectedRole, canManageUsers)
     val username = PhoneFormat.digitsOnly(usernameField.text)
     val canSave = fullName.isNotBlank() &&
         (isEdit || (PhoneFormat.isValidMobile(username) && password.isNotBlank()))
@@ -386,14 +394,26 @@ fun UserFormDialog(
                         value = when (selectedRole) {
                             "coach" -> "مربی"
                             "pro_athlete" -> "ورزشکار پرو"
+                            "sub_admin" -> "مدیر"
                             else -> "ورزشکار"
                         },
                         options = listOf(
                             "coach" to "مربی",
                             "athlete" to "ورزشکار",
                             "pro_athlete" to "ورزشکار پرو",
+                            // [نسخه‌ی ۰٫۱۳٫۴۸] ارتقا به «مدیر» (sub_admin وبِ ۵۲۰) — فقط مدیرکل می‌بیند.
+                            "sub_admin" to "مدیر",
                         ),
                         onSelect = { selectedRole = it },
+                    )
+                }
+                // [نسخه‌ی ۰٫۱۳٫۴۸] «مدیرِ این مربی»: فقط مدیرکل، فقط وقتی نقش «مربی» است.
+                if (fields.showManagerField) {
+                    SelectField(
+                        label = "مدیرِ این مربی",
+                        value = managers.firstOrNull { it.id == managerId }?.fullName ?: "بدون مدیر (زیرمجموعه‌ی مدیرکل)",
+                        options = listOf("" to "بدون مدیر (زیرمجموعه‌ی مدیرکل)") + managers.map { it.id.toString() to it.fullName },
+                        onSelect = { managerId = it.toIntOrNull() },
                     )
                 }
                 if (fields.showCoachField) {
@@ -525,14 +545,17 @@ fun UserFormDialog(
                             if (membershipDays.toIntOrNull() == null) add("membership_days")
                             if (membershipSessions.toIntOrNull() == null) add("membership_sessions")
                         }
+                        // [نسخه‌ی ۰٫۱۳٫۴۸] پاک‌کردنِ «مدیرِ این مربی» = null صریح (فقط وقتی فیلد دیده می‌شود).
+                        if (fields.showManagerField && managerId == null) add("manager_id")
                     }
                     val body = if (isEdit) {
                         UserUpsertRequest(
                             fullName = fullName.trim(),
                             active = active,
                             role = if (fields.showRoleSelect) selectedRole else null,
-                            username = if (isAdmin) username else null,
+                            username = if (canManageUsers) username else null,
                             coachId = if (athleteRoleNow) coachId else null,
+                            managerId = if (fields.showManagerField) managerId else null,
                             membershipDays = if (athleteRoleNow) membershipDays.toIntOrNull() else null,
                             membershipSessions = if (athleteRoleNow) membershipSessions.toIntOrNull() else null,
                             selfCheckinAllowed = if (athleteRoleNow) selfCheckin else null,
@@ -548,6 +571,7 @@ fun UserFormDialog(
                             panelSubDays = if (fields.showPanelSub) panelDays else null,
                             password = password,
                             coachId = if (athleteRoleNow) coachId else null,
+                            managerId = if (fields.showManagerField) managerId else null,
                             membershipDays = if (athleteRoleNow) membershipDays.toIntOrNull() else null,
                             membershipSessions = if (athleteRoleNow) membershipSessions.toIntOrNull() else null,
                             selfCheckinAllowed = if (athleteRoleNow) selfCheckin else null,

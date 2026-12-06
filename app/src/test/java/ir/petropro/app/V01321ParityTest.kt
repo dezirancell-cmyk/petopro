@@ -16,6 +16,8 @@ import org.junit.Test
  * محدوده‌ی مربی/مدیر و نقشِ هدف نمایش داده می‌شوند.
  * مقادیر با ورود زنده‌ی مدیر سیستم در ۲۰۲۶-۱۲-۰۲ بررسی شد (۶ کاربر: سروناز رجایی،
  * اکرم صفاران، سینا، امید، کیانا، مدیر سیستم).
+ * [نسخه‌ی ۰٫۱۳٫۴۸] فیلتر «مدیر»، محدوده‌ی مدیرِ مجموعه (canManageUsers) و فیلد
+ * «مدیرِ این مربی» (فقط مدیرکل، فقط برای مربی).
  */
 class V01321ParityTest {
 
@@ -59,11 +61,11 @@ class V01321ParityTest {
     @Test
     fun userRoleFiltersMatchWeb() {
         assertEquals(
-            listOf(null, "coach", "athlete", "pro_athlete"),
+            listOf(null, "coach", "athlete", "pro_athlete", "sub_admin"),
             userRoleFilters.map { it.key },
         )
         assertEquals(
-            listOf("همه نقش‌ها", "مربی", "ورزشکار", "ورزشکار پرو"),
+            listOf("همه نقش‌ها", "مربی", "ورزشکار", "ورزشکار پرو", "مدیر"),
             userRoleFilters.map { it.label },
         )
     }
@@ -74,6 +76,7 @@ class V01321ParityTest {
         // اشتراک پنل هست؛ نام کاربری در ویرایش غیرقابل‌تغییر؛ بدون دکمه‌ی تاریخچه.
         val fields = userModalFields(
             isAdmin = false, isEdit = true, existingRole = "athlete", selectedRole = "athlete",
+            canManageUsers = false,
         )
         assertFalse(fields.showRoleSelect)
         assertFalse(fields.showCoachField)
@@ -82,6 +85,7 @@ class V01321ParityTest {
         assertTrue(fields.showPanelSub)
         assertFalse(fields.usernameEditable)
         assertFalse(fields.showHistoryButton)
+        assertFalse(fields.showManagerField)
     }
 
     @Test
@@ -89,6 +93,7 @@ class V01321ParityTest {
         // مدیر در حال ساخت ورزشکار: همه‌ی فیلدهای مدیر + اشتراک پنل؛ نام کاربری قابل‌تغییر.
         val athlete = userModalFields(
             isAdmin = true, isEdit = false, existingRole = null, selectedRole = "athlete",
+            canManageUsers = true,
         )
         assertTrue(athlete.showRoleSelect)
         assertTrue(athlete.showCoachField)
@@ -97,15 +102,19 @@ class V01321ParityTest {
         assertTrue(athlete.showPanelSub)
         assertTrue(athlete.usernameEditable)
         assertFalse(athlete.showHistoryButton)
-        // مدیر در حال ساخت مربی: مربی/اشتراک باشگاه/ثبتِ حضور توسط خود پنهان‌اند.
+        assertFalse(athlete.showManagerField)
+        // مدیر در حال ساخت مربی: مربی/اشتراک باشگاه/ثبتِ حضور توسط خود پنهان‌اند؛
+        // فیلد «مدیرِ این مربی» دیده می‌شود.
         val coach = userModalFields(
             isAdmin = true, isEdit = false, existingRole = null, selectedRole = "coach",
+            canManageUsers = true,
         )
         assertTrue(coach.showRoleSelect)
         assertFalse(coach.showCoachField)
         assertFalse(coach.showMembershipFields)
         assertFalse(coach.showSelfCheckin)
         assertTrue(coach.showPanelSub)
+        assertTrue(coach.showManagerField)
     }
 
     @Test
@@ -113,6 +122,7 @@ class V01321ParityTest {
         // مدیر در حال ویرایش ورزشکار: همه‌ی فیلدها + دکمه‌ی «تاریخچه جلسات».
         val athlete = userModalFields(
             isAdmin = true, isEdit = true, existingRole = "athlete", selectedRole = "athlete",
+            canManageUsers = true,
         )
         assertTrue(athlete.showRoleSelect)
         assertTrue(athlete.showCoachField)
@@ -121,9 +131,12 @@ class V01321ParityTest {
         assertTrue(athlete.showPanelSub)
         assertTrue(athlete.usernameEditable)
         assertTrue(athlete.showHistoryButton)
-        // مدیر در حال ویرایش مربی: بدون فیلدهای ورزشکار و بدون تاریخچه.
+        assertFalse(athlete.showManagerField)
+        // مدیر در حال ویرایش مربی: بدون فیلدهای ورزشکار و بدون تاریخچه؛
+        // فیلد «مدیرِ این مربی» دیده می‌شود.
         val coach = userModalFields(
             isAdmin = true, isEdit = true, existingRole = "coach", selectedRole = "coach",
+            canManageUsers = true,
         )
         assertTrue(coach.showRoleSelect)
         assertFalse(coach.showCoachField)
@@ -131,10 +144,12 @@ class V01321ParityTest {
         assertFalse(coach.showSelfCheckin)
         assertTrue(coach.showPanelSub)
         assertFalse(coach.showHistoryButton)
+        assertTrue(coach.showManagerField)
         // مدیر در حال ویرایش حسابِ خودِ مدیر: بدون نقش/مربی/اشتراک/پنل/تاریخچه؛
         // نام کاربری قابل‌تغییر است.
         val self = userModalFields(
             isAdmin = true, isEdit = true, existingRole = "admin", selectedRole = "admin",
+            canManageUsers = true,
         )
         assertFalse(self.showRoleSelect)
         assertFalse(self.showCoachField)
@@ -143,6 +158,38 @@ class V01321ParityTest {
         assertFalse(self.showPanelSub)
         assertTrue(self.usernameEditable)
         assertFalse(self.showHistoryButton)
+        assertFalse(self.showManagerField)
+    }
+
+    @Test
+    fun userModalFieldsSubAdminScope() {
+        // [نسخه‌ی ۰٫۱۳٫۴۸] مدیرِ مجموعه در حال ویرایش ورزشکارِ مجموعه‌ی خودش:
+        // نقش را نمی‌تواند تغییر بدهد (فقط مدیرکل)؛ ولی مربی/اشتراک باشگاه/ثبتِ حضور
+        // توسط خود، نامِ کاربری و تاریخچه را دارد؛ فیلد «مدیرِ این مربی» را ندارد.
+        val athlete = userModalFields(
+            isAdmin = false, isEdit = true, existingRole = "athlete", selectedRole = "athlete",
+            canManageUsers = true,
+        )
+        assertFalse(athlete.showRoleSelect)
+        assertTrue(athlete.showCoachField)
+        assertTrue(athlete.showMembershipFields)
+        assertTrue(athlete.showSelfCheckin)
+        assertTrue(athlete.showPanelSub)
+        assertTrue(athlete.usernameEditable)
+        assertTrue(athlete.showHistoryButton)
+        assertFalse(athlete.showManagerField)
+        // مدیرِ مجموعه در حال ویرایش مربی: فیلدهای ورزشکار پنهان‌اند؛ مدیرِ مربی را هم
+        // نمی‌تواند تغییر بدهد (فقط مدیرکل).
+        val coach = userModalFields(
+            isAdmin = false, isEdit = true, existingRole = "coach", selectedRole = "coach",
+            canManageUsers = true,
+        )
+        assertFalse(coach.showRoleSelect)
+        assertFalse(coach.showCoachField)
+        assertFalse(coach.showMembershipFields)
+        assertFalse(coach.showSelfCheckin)
+        assertTrue(coach.showPanelSub)
+        assertFalse(coach.showManagerField)
     }
 
     @Test

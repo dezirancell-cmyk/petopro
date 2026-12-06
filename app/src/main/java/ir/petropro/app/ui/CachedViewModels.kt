@@ -665,6 +665,8 @@ class AthletesScreenViewModel(private val c: AppContainer) : ViewModel() {
 class UsersScreenViewModel(private val c: AppContainer) : ViewModel() {
     val users = MutableStateFlow<List<UserDto>>(emptyList())
     val coaches = MutableStateFlow<List<CoachDto>>(emptyList())
+    /** مدیران (sub_admin) — برای فیلد «مدیرِ این مربی» در مودال کاربر (فقط مدیرکل می‌بیند). */
+    val managers = MutableStateFlow<List<CoachDto>>(emptyList())
     val loading = MutableStateFlow(false)
     val error = MutableStateFlow<String?>(null)
     /** پیام موفقیت برای Toast (یک‌بار مصرف) */
@@ -695,6 +697,8 @@ class UsersScreenViewModel(private val c: AppContainer) : ViewModel() {
                 .onFailure { error.value = it.message }
             c.athletesRepository.coaches()
                 .onSuccess { coaches.value = it }
+            c.athletesRepository.managers()
+                .onSuccess { managers.value = it }
             loading.value = false
         }
     }

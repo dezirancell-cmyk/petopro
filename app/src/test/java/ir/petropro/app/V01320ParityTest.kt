@@ -1,22 +1,21 @@
 package ir.petropro.app
 
-import ir.petropro.app.core.AdminStatShape
 import ir.petropro.app.core.adminDashboardTiles
-import ir.petropro.app.core.adminStatCards
-import ir.petropro.app.network.DashboardStatsDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * برابری ۰٫۱۳٫۲۰ — داشبورد مدیر وب (RENDERERS.dashboard + extraBtnsHtml + stats-grid
  * در app.js): ترتیب ردیف دکمه‌های اضافی (EXTRA_TAB_KEYS مدیر + «آنالیز بدن» بعد از
- * «ثبت حضور») و ۶ کارت آماری با چیدمان گرید ۴ستونی وب.
+ * «ثبت حضور»).
  * مقادیر با ورود زنده‌ی مدیر سیستم در ۲۰۲۶-۱۲-۰۲ بررسی شد: ۳ ورزشکار، ۶ برنامه تمرینی،
  * ۲۴۴۰ حرکت در کتابخانه، ۲ مربی، ۲ درخواست بررسی‌نشده، ۰ گزارش آسیب بررسی‌نشده؛
  * ۱۶ کاشی در داشبورد (۲ کلید AI چون AI خاموش است پنهان‌اند).
+ * [نسخه‌ی ۰٫۱۳٫۴۸] کارت‌های آماری از وبِ ۵۲۱ حذف شدند و داشبوردِ مدیر موزاییکِ ورزشکار
+ * را نشان می‌دهد؛ این کاشی‌ها حالا در صفحه‌ی «بیشتر» می‌آیند و تست‌های کارت آماری
+ * حذف شده‌اند.
  */
 class V01320ParityTest {
 
@@ -80,55 +79,5 @@ class V01320ParityTest {
         assertTrue(tiles[bodyIdx].isSubtab)
         assertEquals("آنالیز بدن", tiles[bodyIdx].label)
         assertEquals("scan", tiles[bodyIdx].icon)
-    }
-
-    @Test
-    fun adminStatCardsMatchWeb() {
-        // مقادیر زنده‌ی مدیر سیستم: ۳ ورزشکار، ۶ برنامه تمرینی، ۲۴۴۰ حرکت، ۲ مربی،
-        // ۲ درخواست بررسی‌نشده، ۰ گزارش آسیب بررسی‌نشده.
-        val stats = DashboardStatsDto(
-            athletes = 3, programs = 6, exercises = 2440,
-            coaches = 2, pendingRequests = 2, pendingInjuries = 0,
-        )
-        val cards = adminStatCards(stats)
-        assertEquals(listOf(3, 6, 2440, 2, 2, 0), cards.map { it.value })
-        assertEquals(
-            listOf(
-                "ورزشکار", "برنامه تمرینی", "حرکت در کتابخانه",
-                "مربی", "درخواست بررسی‌نشده", "گزارش آسیب بررسی‌نشده",
-            ),
-            cards.map { it.label },
-        )
-        assertEquals(
-            listOf("user", "clipboard-list", "barbell", "users", "inbox", "bandage"),
-            cards.map { it.icon },
-        )
-        assertEquals(
-            listOf(0xFFFB923C, 0xFF60A5FA, 0xFFA78BFA, 0xFF2DD4BF, 0xFFFFC857, 0xFFFF5C5C),
-            cards.map { it.colorHex },
-        )
-        assertEquals(
-            listOf(
-                AdminStatShape.BLOCK, AdminStatShape.HORIZONTAL, AdminStatShape.HORIZONTAL,
-                AdminStatShape.HORIZONTAL, AdminStatShape.HORIZONTAL, AdminStatShape.FULL,
-            ),
-            cards.map { it.shape },
-        )
-        assertNull(cards[0].navKey)
-        assertNull(cards[1].navKey)
-        assertNull(cards[2].navKey)
-        assertNull(cards[3].navKey)
-        assertEquals("requests", cards[4].navKey)
-        assertEquals("injuries", cards[5].navKey)
-    }
-
-    @Test
-    fun adminStatCardsWithNullStatsShowDash() {
-        val cards = adminStatCards(null)
-        assertEquals(listOf(null, null, null, null, null, null), cards.map { it.value })
-        assertEquals("ورزشکار", cards[0].label)
-        assertEquals("گزارش آسیب بررسی‌نشده", cards[5].label)
-        assertEquals(AdminStatShape.BLOCK, cards[0].shape)
-        assertEquals(AdminStatShape.FULL, cards[5].shape)
     }
 }

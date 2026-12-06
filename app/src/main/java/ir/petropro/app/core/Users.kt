@@ -33,6 +33,8 @@ val userRoleFilters = listOf(
     UserRoleFilter("coach", "مربی"),
     UserRoleFilter("athlete", "ورزشکار"),
     UserRoleFilter("pro_athlete", "ورزشکار پرو"),
+    // [نسخه‌ی ۰٫۱۳٫۴۸] فیلتر «مدیر» (sub_admin) — مثل select#roleFilter وب.
+    UserRoleFilter("sub_admin", "مدیر"),
 )
 
 /** کدام فیلدهای مودال کاربر (openUserModal) برای این محدوده/نقش نمایش داده می‌شوند. */
@@ -44,6 +46,8 @@ data class UserModalFields(
     val showPanelSub: Boolean,
     val usernameEditable: Boolean,
     val showHistoryButton: Boolean,
+    // [نسخه‌ی ۰٫۱۳٫۴۸] فیلد «مدیرِ این مربی»: فقط مدیرکل، فقط وقتی نقشِ انتخاب‌شده «مربی» است.
+    val showManagerField: Boolean,
 )
 
 fun userModalFields(
@@ -51,6 +55,10 @@ fun userModalFields(
     isEdit: Boolean,
     existingRole: String?,
     selectedRole: String?,
+    // [نسخه‌ی ۰٫۱۳٫۴۸] مدیرِ مجموعه (admin || sub_admin) هم مثل مدیرکل می‌تواند
+    // نامِ کاربری/مربی/اشتراک/ثبتِ حضورِ کاربرِ مجموعه‌ی خودش را تغییر بدهد
+    // (canEditUsername/canEditCoach وب)؛ تغییرِ نقش فقط با مدیرکل است.
+    canManageUsers: Boolean = false,
 ): UserModalFields {
     // نقش فقط برای مدیر قابل‌تغییر است، و نه برای حسابِ خودِ مدیر
     // (canEditRole وب: admin && (!isEdit || u.role !== 'admin')).
@@ -59,16 +67,17 @@ fun userModalFields(
     val athleteRole = currentRole == "athlete" || currentRole == "pro_athlete"
     return UserModalFields(
         showRoleSelect = canEditRole,
-        // مربی/اشتراک باشگاه/ثبتِ حضور توسط خودِ کاربر: فقط مدیر، فقط برای ورزشکار
-        showCoachField = isAdmin && athleteRole,
-        showMembershipFields = isAdmin && athleteRole,
-        showSelfCheckin = isAdmin && athleteRole,
+        // مربی/اشتراک باشگاه/ثبتِ حضور توسط خودِ کاربر: مدیر و مدیرِ مجموعه، فقط برای ورزشکار
+        showCoachField = canManageUsers && athleteRole,
+        showMembershipFields = canManageUsers && athleteRole,
+        showSelfCheckin = canManageUsers && athleteRole,
         // اشتراک پنل برای هر نقشی غیر از خودِ مدیر نمایش داده می‌شود.
         showPanelSub = currentRole != "admin",
-        // نام کاربری در ویرایش فقط برای مدیر قابل‌تغییر است.
-        usernameEditable = !isEdit || isAdmin,
-        // دکمه‌ی «تاریخچه جلسات» در مودال: ویرایش + مدیر + ورزشکار.
-        showHistoryButton = isEdit && isAdmin && athleteRole,
+        // نام کاربری در ویرایش فقط برای مدیر و مدیرِ مجموعه قابل‌تغییر است.
+        usernameEditable = !isEdit || canManageUsers,
+        // دکمه‌ی «تاریخچه جلسات» در مودال: ویرایش + مدیر/مدیرِ مجموعه + ورزشکار.
+        showHistoryButton = isEdit && canManageUsers && athleteRole,
+        showManagerField = canEditRole && currentRole == "coach",
     )
 }
 

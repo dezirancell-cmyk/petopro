@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,7 +46,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,10 +55,6 @@ import ir.petropro.app.R
 import ir.petropro.app.core.AppContainer
 import ir.petropro.app.core.Formatters
 import ir.petropro.app.core.PanelFillVariant
-import ir.petropro.app.core.adminDashboardTiles
-import ir.petropro.app.core.adminStatCards
-import ir.petropro.app.core.coachDashboardTiles
-import ir.petropro.app.core.coachStatCards
 import ir.petropro.app.core.membershipGauge
 import ir.petropro.app.core.panelSubFill
 import ir.petropro.app.core.readinessDashSub
@@ -72,7 +65,6 @@ import ir.petropro.app.ui.Navigator
 import ir.petropro.app.ui.Screen
 import ir.petropro.app.ui.SubscriptionViewModel
 import ir.petropro.app.ui.ViewModelFactory
-import ir.petropro.app.ui.components.HBar
 import ir.petropro.app.ui.components.MembershipHistoryDialog
 import ir.petropro.app.ui.components.PanelPlansDialog
 import ir.petropro.app.ui.components.PetroCard
@@ -98,18 +90,14 @@ private fun parseHex(hex: String?): Color? {
 }
 
 /**
- * داشبورد هم‌شکل وب (RENDERERS.dashboard + ‎.stats-grid):
- * - ورزشکار: موزاییک ۴ ستونی وب (آمادگی ۲×۱، آنالیز بدن ۲×۲ با تصویر، برنامه من ۱×۲،
- *   اشتراک پنل ۱×۲ با گیج پرشونده، اشتراک باشگاه ۲×۲ با دو رینگ، جلسه انجام‌شده ۲×۱)؛
- *   دکمه‌های میان‌بر سه‌تایی (تمرینی/تغذیه/روزانه) و دکمه‌های اضافی بالای گرید مثل وب.
- * - مربی: بنر «اشتراک پنل» (وقتی تنظیم شده) + ردیف دکمه‌های اضافی مربی
- *   (extraBtnsHtml وب: ترتیب EXTRA_TAB_KEYS + «آنالیز بدن» در انتها) +
- *   میان‌برهای سه‌تایی + ۳ کارت آماری (ورزشکار من / برنامه فعال /
- *   گزارش آسیب بررسی‌نشده) از GET /api/dashboard.
- * - مدیر: ردیف دکمه‌های اضافی مدیر (extraBtnsHtml وب: ترتیب EXTRA_TAB_KEYS +
- *   «آنالیز بدن» بعد از «ثبت حضور») + میان‌برهای سه‌تایی + ۶ کارت آماری
- *   (stats-grid وب: «ورزشکار» بلوک بلند ۲×۲، بقیه افقی، آخری تمام‌عرض)
- *   از GET /api/dashboard.
+ * داشبورد هم‌شکل وب (RENDERERS.dashboard در نسخه‌ی ۵۲۱): یک موزاییکِ یکسان برای همه‌ی
+ * نقش‌ها — ورزشکار، ورزشکار پرو، مربی، مدیر و مدیرکل — با داده‌ی خودِ کاربرِ واردشده:
+ * موزاییک ۴ ستونی وب (آمادگی ۲×۱، آنالیز بدن ۲×۲ با تصویر، برنامه من ۱×۲،
+ * اشتراک پنل ۱×۲ با گیج پرشونده، اشتراک باشگاه ۲×۲ با دو رینگ، جلسه انجام‌شده ۲×۱)؛
+ * دکمه‌های میان‌بر سه‌تایی (تمرینی/تغذیه/روزانه) و — فقط برای ورزشکار — دکمه‌های اضافی
+ * بالای گرید مثل وب (ورزشکار تبِ «بیشتر» ندارد؛ امکاناتِ اضافه‌ی مربی/مدیر/مدیرکل
+ * در صفحه‌ی «بیشتر» است).
+ * کاشی «برنامه من» از my_programs وب می‌خواند (programs برای staff شمارِ مجموعه است).
  * آمار از GET /api/dashboard (کش آفلاین)؛ نمره‌ی آمادگی با /api/checkin/today زنده گرفته می‌شود.
  */
 @Composable
@@ -162,23 +150,6 @@ fun DashboardScreen(
                 Pill("نسخه ${BuildConfig.VERSION_NAME}", PetroColors.TextDim)
             }
         }
-        // نوار «اشتراک پنل» مربی بالای داشبورد (مثل وب: data-stat-action="panel-plans" دارد)
-        if (role == RoleTabs.COACH && user?.panelSubDaysRemaining != null) {
-            val rem = user.panelSubDaysRemaining!!
-            val total = user.panelSubDays
-            item {
-                PetroCard(onClick = { showPanelPlans = true }) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("اشتراک پنل", color = PetroColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        Text(
-                            "$rem روز باقی‌مانده",
-                            color = if (rem <= 3) PetroColors.Yellow else PetroColors.TextDim, fontWeight = FontWeight.Bold, fontSize = 13.sp,
-                        )
-                    }
-                    if (total != null && total > 0) HBar(rem.toFloat() / total, color = PetroColors.Yellow)
-                }
-            }
-        }
         // دکمه‌های اضافی (مثلاً AI Coach) بالای گرید، مثل وب
         if (athlete && athleteExtras.isNotEmpty()) {
             item {
@@ -192,35 +163,12 @@ fun DashboardScreen(
                 }
             }
         }
-        // ردیف دکمه‌های اضافی مربی/مدیر (extraBtnsHtml وب؛ dash-quicklinks با گرید خودکار
-        // minmax(96px,1fr) — در اندروید ردیف‌های ۳تایی): ترتیب EXTRA_TAB_KEYS نقش +
-        // «آنالیز بدن» بعد از «ثبت حضور». بالای میان‌برها، مثل وب.
-        val roleTiles = when (role) {
-            RoleTabs.COACH -> coachDashboardTiles(ui.aiCoachEnabled)
-            RoleTabs.ADMIN -> adminDashboardTiles(ui.aiCoachEnabled)
-            else -> emptyList()
-        }
-        if (roleTiles.isNotEmpty()) {
-            items(roleTiles.chunked(3)) { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    for (t in row) {
-                        QuickTile(t.label, t.icon, Modifier.weight(1f)) {
-                            if (t.isSubtab) navigator.selectTab("myprogram", "bodyanalysis")
-                            else navigator.selectTab(t.key)
-                        }
-                    }
-                    repeat((3 - row.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
         // ردیف کاشی‌های میان‌بر (برنامه تمرینی / تغذیه / روزانه) — هر کدام زیرتب خودش را باز می‌کند
-        if (athlete || role == RoleTabs.COACH || role == RoleTabs.ADMIN) {
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickTile("برنامه تمرینی", "barbell", Modifier.weight(1f)) { navigator.selectTab("myprogram", "training") }
-                    QuickTile("برنامه تغذیه", "apple", Modifier.weight(1f)) { navigator.selectTab("myprogram", "diet") }
-                    QuickTile("برنامه روزانه", "calendar-time", Modifier.weight(1f)) { navigator.selectTab("myprogram", "planning") }
-                }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickTile("برنامه تمرینی", "barbell", Modifier.weight(1f)) { navigator.selectTab("myprogram", "training") }
+                QuickTile("برنامه تغذیه", "apple", Modifier.weight(1f)) { navigator.selectTab("myprogram", "diet") }
+                QuickTile("برنامه روزانه", "calendar-time", Modifier.weight(1f)) { navigator.selectTab("myprogram", "planning") }
             }
         }
         // دکمه‌ی «ثبت حضور» ورزشکار — در وب هم یک دکمه‌ی میان‌بر جدا در همین ردیف است
@@ -233,102 +181,33 @@ fun DashboardScreen(
                 }
             }
         }
-        if (athlete) {
-            item {
-                val panelDays = user?.panelSubDaysRemaining
-                val panelTotal = user?.panelSubDays
-                val memDays = stats?.membershipDaysRemaining ?: user?.membershipDaysRemaining
-                val memDaysTotal = stats?.membershipDays ?: user?.membershipDays
-                val memSessions = stats?.membershipSessions ?: user?.membershipSessions
-                val memSessionsTotal = stats?.membershipSessionsTotal ?: user?.membershipSessionsTotal
-                // موزاییک وب (.stats-grid، گرید ltr با ۴ ستون): در RTL، ستون راست فیزیکی
-                // (آنالیز بدن + اشتراک باشگاه) اول می‌آید، ستون چپ فیزیکی دوم.
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        BodyAnalysisTile(Modifier.fillMaxWidth(), stats?.bodyAnalysesCount) {
-                            navigator.selectTab("myprogram", "bodyanalysis")
-                        }
-                        MembershipTile(Modifier.fillMaxWidth(), memDays, memDaysTotal, memSessions, memSessionsTotal) {
-                            val u = user ?: return@MembershipTile
-                            subVm.loadHistory(u.id, u)
-                            showHistory = true
-                        }
+        item {
+            val panelDays = user?.panelSubDaysRemaining
+            val panelTotal = user?.panelSubDays
+            val memDays = stats?.membershipDaysRemaining ?: user?.membershipDaysRemaining
+            val memDaysTotal = stats?.membershipDays ?: user?.membershipDays
+            val memSessions = stats?.membershipSessions ?: user?.membershipSessions
+            val memSessionsTotal = stats?.membershipSessionsTotal ?: user?.membershipSessionsTotal
+            // موزاییک وب (.stats-grid، گرید ltr با ۴ ستون): در RTL، ستون راست فیزیکی
+            // (آنالیز بدن + اشتراک باشگاه) اول می‌آید، ستون چپ فیزیکی دوم.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BodyAnalysisTile(Modifier.fillMaxWidth(), stats?.bodyAnalysesCount) {
+                        navigator.selectTab("myprogram", "bodyanalysis")
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ReadinessTile(Modifier.fillMaxWidth(), ui.readiness) { navigator.selectTab("readiness") }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PanelSubTile(Modifier.weight(1f), panelDays, panelTotal) { showPanelPlans = true }
-                            ProgramsTile(Modifier.weight(1f), stats?.programs ?: ui.programsCount)
-                        }
-                        SessionsTile(Modifier.fillMaxWidth(), stats?.sessionsDone ?: ui.sessionsDone)
+                    MembershipTile(Modifier.fillMaxWidth(), memDays, memDaysTotal, memSessions, memSessionsTotal) {
+                        val u = user ?: return@MembershipTile
+                        subVm.loadHistory(u.id, u)
+                        showHistory = true
                     }
                 }
-            }
-        } else {
-            // کاشی‌های آمار نقش‌محور از /api/dashboard (مدیر/مربی)
-            when (role) {
-                RoleTabs.ADMIN -> {
-                    // کارت‌های آماری مدیر (stats-grid وب، app_js.js:2028 — گرید ۴ستونی):
-                    // «ورزشکار» بلوک بلند ۲×۲ + «برنامه تمرینی»/«حرکت در کتابخانه» افقی
-                    // در ستون راست + «مربی»/«درخواست بررسی‌نشده» در ردیف سوم +
-                    // «گزارش آسیب بررسی‌نشده» افقی تمام‌عرض؛ داده از GET /api/dashboard.
-                    val cards = adminStatCards(stats)
-                    item {
-                        Row(
-                            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            val block = cards[0]
-                            StatTile(
-                                block.value, block.label, block.icon, Color(block.colorHex),
-                                Modifier.weight(1f).fillMaxHeight(),
-                                iconSize = 32.dp, centerContent = true,
-                            )
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                for (card in cards.subList(1, 3)) {
-                                    StatTile(
-                                        card.value, card.label, card.icon, Color(card.colorHex),
-                                        Modifier.fillMaxWidth(), horizontal = true,
-                                    )
-                                }
-                            }
-                        }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ReadinessTile(Modifier.fillMaxWidth(), ui.readiness) { navigator.selectTab("readiness") }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PanelSubTile(Modifier.weight(1f), panelDays, panelTotal) { showPanelPlans = true }
+                        ProgramsTile(Modifier.weight(1f), stats?.myPrograms ?: ui.programsCount)
                     }
-                    item {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            for (card in cards.subList(3, 5)) {
-                                StatTile(
-                                    card.value, card.label, card.icon, Color(card.colorHex),
-                                    Modifier.weight(1f), horizontal = true,
-                                    onClick = card.navKey?.let { key -> { navigator.selectTab(key) } },
-                                )
-                            }
-                        }
-                    }
-                    item {
-                        val card = cards[5]
-                        StatTile(
-                            card.value, card.label, card.icon, Color(card.colorHex),
-                            Modifier.fillMaxWidth(), horizontal = true,
-                            onClick = card.navKey?.let { key -> { navigator.selectTab(key) } },
-                        )
-                    }
-                }
-                RoleTabs.COACH -> {
-                    // کارت‌های آماری مربی (stats-grid وب، app_js.js:2037): «ورزشکار من»
-                    // نارنجی #FB923C، «برنامه فعال» آبی #60A5FA، «گزارش آسیب بررسی‌نشده»
-                    // قرمز #FF5C5C؛ داده از GET /api/dashboard.
-                    item {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            for (card in coachStatCards(stats)) {
-                                StatTile(
-                                    card.value, card.label, card.icon, Color(card.colorHex),
-                                    Modifier.weight(1f),
-                                    onClick = card.navKey?.let { key -> { navigator.selectTab(key) } },
-                                )
-                            }
-                        }
-                    }
+                    SessionsTile(Modifier.fillMaxWidth(), stats?.sessionsDone ?: ui.sessionsDone)
                 }
             }
         }
@@ -594,36 +473,5 @@ private fun QuickTile(label: String, icon: String, modifier: Modifier, onClick: 
         TablerIcon(icon, tint = PetroColors.Lime, size = 26.dp)
         Spacer(Modifier.height(6.dp))
         Text(label, color = PetroColors.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-private fun StatTile(
-    value: Int?, label: String, icon: String, tint: Color, modifier: Modifier,
-    onClick: (() -> Unit)? = null,
-    horizontal: Boolean = false,
-    centerContent: Boolean = false,
-    iconSize: Dp = 24.dp,
-) {
-    // افقی = tile-h وب (آیکن + مقدار/برچسب کنار هم)؛ وسط‌چین = tile-block بلند وب.
-    PetroCard(modifier, onClick = onClick, padding = 14, centerContent = centerContent) {
-        if (horizontal) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TablerIcon(icon, tint = tint, size = iconSize)
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(value?.toString() ?: "—", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = PetroColors.Text)
-                    Text(label, color = PetroColors.TextDim, fontSize = 11.sp)
-                }
-            }
-        } else {
-            TablerIcon(icon, tint = tint, size = iconSize)
-            Spacer(Modifier.height(10.dp))
-            Text(value?.toString() ?: "—", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = PetroColors.Text)
-            Text(label, color = PetroColors.TextDim, fontSize = 11.sp)
-        }
     }
 }
