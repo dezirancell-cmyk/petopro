@@ -8,6 +8,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -51,7 +52,9 @@ fun AssetImage(
         value = if (file == null) null else withContext(Dispatchers.IO) { MediaCrypto.openBytes(context, file) }
     }
     if (file == null || bytes == null) {
-        Box(modifier) { fallback() }
+        // جای‌نما مثل وب وسطِ قاب است (.item-thumb با align/justify center در css.css:1424) —
+        // در ۰٫۱۳٫۴۸ جای‌نما گوشه‌ی بالا-راست (شروعِ RTL) می‌نشست و شبیه باگ دیده می‌شد.
+        Box(modifier, contentAlignment = Alignment.Center) { fallback() }
     } else {
         val data = bytes!!
         AndroidView(

@@ -124,6 +124,41 @@ fun subAdminDashboardTiles(aiCoachEnabled: Boolean): List<CoachTile> {
     return tiles
 }
 
+/**
+ * اندازه‌های صفحه‌ی «بیشتر» وب (RENDERERS.more + ‎.dash-quicklinks در css.css:533):
+ * گریدِ کاشی‌های آیکون+برچسب با همان قانونِ داشبوردِ ورزشکار. این صفحه زوم ندارد،
+ * پس پیکسل‌های CSS مستقیم dp/sp می‌شوند.
+ *
+ * چرا برچسب‌ها در اندروید دو خطه می‌شدند (نسخه‌ی ۰٫۱۳٫۴۸): کاشی PetroCard با
+ * padding یکنواختِ ۱۴dp بود و برچسب ۱۲sp — فضای متن ‎~۷۵dp‎ بود، در حالی که وب
+ * با padding کناریِ ۶px و فونت ‎11.5px‎ حدود ‎۹۷px‎ جا دارد و «پیشرفت ورزشکاران»
+ * در یک خط جا می‌شود.
+ */
+/** برچسب کاشی وب (.dash-quicklink-btn: ‏11.5px‏، وزن ۷۰۰، line-height 1.3). */
+const val MORE_TILE_LABEL_FONT_SP: Float = 11.5f
+/** ضریب line-height برچسب وب (.dash-quicklink-btn: ‏line-height:1.3‏). */
+const val MORE_TILE_LABEL_LINE_HEIGHT_FACTOR: Float = 1.3f
+/** آیکون کاشی وب (.dash-quicklink-btn i: ‏25px‏). */
+const val MORE_TILE_ICON_DP: Int = 25
+/** فاصله‌ی آیکون تا برچسب وب (.dash-quicklink-btn: ‏gap:8px‏). */
+const val MORE_TILE_GAP_DP: Int = 8
+/** حاشیه‌ی داخلی کاشی وب (.dash-quicklink-btn: ‏padding:16px 6px 13px‏). */
+const val MORE_TILE_PADDING_TOP_DP: Int = 16
+const val MORE_TILE_PADDING_SIDE_DP: Int = 6
+const val MORE_TILE_PADDING_BOTTOM_DP: Int = 13
+/** حاشیه‌ی کاشی وب (.dash-quicklink-btn: ‏border:1.5px‏). */
+const val MORE_TILE_BORDER_DP: Float = 1.5f
+/** فاصله‌ی کاشی‌ها وب (.dash-quicklinks: ‏gap:10px‏). */
+const val MORE_GRID_GAP_DP: Int = 10
+/** سربرگ صفحه وب (h2.section-title: ‏17px‏، آیکون هم‌اندازه). */
+const val MORE_HEADER_FONT_SP: Float = 17f
+const val MORE_HEADER_ICON_DP: Int = 17
+/** فاصله‌ی سربرگ تا گرید وب (.toolbar: ‏margin-bottom:16px‏). */
+const val MORE_HEADER_GAP_DP: Int = 16
+/** حاشیه‌ی محتوای وب (.content: ‏padding:22px 6px 100px‏). */
+const val MORE_CONTENT_SIDE_DP: Int = 6
+const val MORE_CONTENT_TOP_DP: Int = 22
+
 /** کاشی‌های صفحه‌ی «بیشتر» برای هر نقش؛ ورزشکار صفحه‌ی «بیشتر» ندارد (لیست خالی). */
 fun moreScreenTiles(role: String?, aiCoachEnabled: Boolean): List<CoachTile> = when (role) {
     RoleTabs.COACH -> coachDashboardTiles(aiCoachEnabled)

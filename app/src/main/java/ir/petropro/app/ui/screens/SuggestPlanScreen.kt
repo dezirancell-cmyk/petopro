@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
@@ -26,13 +27,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ir.petropro.app.core.BUILDER_REST_ICON_DP
+import ir.petropro.app.core.BUILDER_REST_LABEL_FONT_SP
+import ir.petropro.app.core.BUILDER_REST_STEPPER_WIDTH_DP
 import ir.petropro.app.core.DietGauges
 import ir.petropro.app.core.Formatters
 import ir.petropro.app.core.builderFieldsGapDp
 import ir.petropro.app.core.builderMainGapDp
+import ir.petropro.app.core.builderTitleEnFontSp
+import ir.petropro.app.core.builderTitleFontSp
+import ir.petropro.app.core.builderTitleRowGapDp
+import ir.petropro.app.core.builderTitleRowInsetDp
 import ir.petropro.app.core.builderTopGapDp
 import ir.petropro.app.network.SuggestDietDto
 import ir.petropro.app.network.SuggestDietItemDto
@@ -48,6 +57,7 @@ import ir.petropro.app.ui.components.LimeButton
 import ir.petropro.app.ui.components.MacroBars
 import ir.petropro.app.ui.components.MealHeadBar
 import ir.petropro.app.ui.components.MealKcalChip
+import ir.petropro.app.ui.components.PEX_LINE_HEIGHT_FACTOR
 import ir.petropro.app.ui.components.PetroCard
 import ir.petropro.app.ui.components.PexBuilderCardContainer
 import ir.petropro.app.ui.components.SecondaryButton
@@ -186,16 +196,24 @@ fun SuggestPlanScreen(
                     draft.notes?.let { Text(it, color = PetroColors.TextDim, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
                     for ((dayIndex, day) in draft.days.withIndex()) {
                         Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                            Text(day.dayName, color = PetroColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            // عنوان روز وب (.ba-suggest-day-title در css.css:712): ‏13.5px‏ با وزن ۸۰۰، رنگ text-dim.
+                            Text(
+                                day.dayName, color = PetroColors.TextDim,
+                                fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp,
+                            )
                             // نوار استراحت روز وب (dayRestBarHtml): برچسب سمت راست + استپر سمت چپ، گام ۵
                             Row(
                                 Modifier.fillMaxWidth().padding(top = 6.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    TablerIcon("clock-pause", tint = PetroColors.TextDim, size = 18.dp)
-                                    Text("استراحت بین ست‌ها (ث)", color = PetroColors.TextDim, fontSize = 13.sp)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    TablerIcon("clock-pause", tint = PetroColors.TextDim, size = BUILDER_REST_ICON_DP.dp)
+                                    Text(
+                                        "استراحت بین ست‌ها (ث)", color = PetroColors.TextDim,
+                                        fontSize = BUILDER_REST_LABEL_FONT_SP.sp,
+                                        lineHeight = BUILDER_REST_LABEL_FONT_SP.sp * PEX_LINE_HEIGHT_FACTOR,
+                                    )
                                 }
                                 BuilderStepper(
                                     value = if (day.restSeconds > 0) day.restSeconds.toString() else "",
@@ -218,6 +236,10 @@ fun SuggestPlanScreen(
                                         )
                                         training = draft.copy(days = newDays)
                                     },
+                                    // نوار استراحت بیرونِ .pex-card-wrap است و زوم ندارد (مقیاس ۱٫۰)؛
+                                    // عرضِ ثابتِ وب ‏110px‏ است (.day-rest-row .item-req-number).
+                                    scale = 1f,
+                                    modifier = Modifier.width(BUILDER_REST_STEPPER_WIDTH_DP.dp),
                                 )
                             }
                             for ((itemIndex, item) in day.items.withIndex()) {
@@ -239,22 +261,33 @@ fun SuggestPlanScreen(
                                         // داخل همان ستون، زیر عنوان است — نه زیر ردیف تصویر.
                                         // ترتیب استپرها عین وب است (app_js.js:8617): ست/تکرار، وزنه/تایم‌ست.
                                         Row(
-                                            Modifier.fillMaxWidth().padding(end = 36.dp),
+                                            Modifier.fillMaxWidth(),
                                             verticalAlignment = Alignment.Top,
                                             horizontalArrangement = Arrangement.spacedBy(builderTopGapDp().dp),
                                         ) {
                                             ItemThumbWithEditBadge(
                                                 imageUrl = item.images.firstOrNull(),
                                                 onEdit = { swapTarget = Triple(dayIndex, itemIndex, 0) },
+                                                // وقتی تصویری نیست، وب برای حرکتِ گرم‌کردن شعله
+                                                // نشان می‌دهد، نه دمبل (app_js.js:8660).
+                                                fallbackIcon = if (item.isWarmup) "flame" else "barbell",
                                             )
                                             Column(
                                                 Modifier.weight(1f),
                                                 verticalArrangement = Arrangement.spacedBy(builderMainGapDp().dp),
                                             ) {
-                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Row(
+                                                    Modifier.padding(end = builderTitleRowInsetDp().dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(builderTitleRowGapDp().dp),
+                                                ) {
+                                                    val titleFont = builderTitleFontSp().sp
                                                     Text(
                                                         item.nameFa?.takeIf { it.isNotBlank() } ?: item.name,
-                                                        color = PetroColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                                                        color = PetroColors.Text, fontSize = titleFont,
+                                                        lineHeight = titleFont * PEX_LINE_HEIGHT_FACTOR,
+                                                        fontWeight = FontWeight.Bold,
+                                                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                                                         modifier = Modifier.weight(1f),
                                                     )
                                                     WarmupToggleButton(
@@ -262,7 +295,12 @@ fun SuggestPlanScreen(
                                                         onToggle = { updateItem(item.copy(isWarmup = !item.isWarmup)) },
                                                     )
                                                 }
-                                                Text(item.name, color = PetroColors.TextDim, fontSize = 11.sp)
+                                                val enFont = builderTitleEnFontSp().sp
+                                                Text(
+                                                    item.name, color = PetroColors.TextDim, fontSize = enFont,
+                                                    lineHeight = enFont * PEX_LINE_HEIGHT_FACTOR,
+                                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                                )
                                                 item.muscleFa?.let { Text(it, color = PetroColors.TextDim, fontSize = 12.sp) }
                                                 // شبکه‌ی ۲×۲ وب (.item-fields): ردیف اول ست/تکرار، ردیف دوم وزنه/تایم‌ست
                                                 val (lo, hi) = parseRepsRange(item.reps)

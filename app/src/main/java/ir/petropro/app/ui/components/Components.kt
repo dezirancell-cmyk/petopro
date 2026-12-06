@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,13 +44,18 @@ import ir.petropro.app.ui.theme.PetroShapes
 private val cardShape = RoundedCornerShape(PetroShapes.Radius)
 private val smShape = RoundedCornerShape(PetroShapes.RadiusSm)
 
-/** معادل .card در وب: پس‌زمینه‌ی panel، حاشیه‌ی border، گوشه‌ی ۱۴، فاصله‌ی داخلی ۱۸ */
+/** معادل .card در وب: پس‌زمینه‌ی panel، حاشیه‌ی border، گوشه‌ی ۱۴، فاصله‌ی داخلی ۱۸.
+ *  [۰٫۱۳٫۴۹] کاشی «بیشتر» وب (.dash-quicklink-btn) حاشیه‌ی نامتقارن (‏16px 6px 13px‏)
+ *  و حاشیه‌ی ۱٫۵px دارد — با contentPadding و borderWidth می‌آید، بی‌آنکه پیش‌فرضِ
+ *  بقیه‌ی کارت‌ها عوض شود. */
 @Composable
 fun PetroCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     padding: Int = 18,
     centerContent: Boolean = false,
+    borderWidth: Dp = 1.dp,
+    contentPadding: PaddingValues? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val base = if (onClick != null) modifier.clip(cardShape).clickable(onClick = onClick) else modifier
@@ -57,10 +63,10 @@ fun PetroCard(
         modifier = base.fillMaxWidth(),
         shape = cardShape,
         color = PetroColors.Panel,
-        border = BorderStroke(1.dp, PetroColors.Border),
+        border = BorderStroke(borderWidth, PetroColors.Border),
     ) {
         Column(
-            Modifier.padding(padding.dp).let { if (centerContent) it.fillMaxHeight() else it },
+            Modifier.padding(contentPadding ?: PaddingValues(padding.dp)).let { if (centerContent) it.fillMaxHeight() else it },
             verticalArrangement = if (centerContent) Arrangement.Center else Arrangement.spacedBy(8.dp),
             content = content,
         )

@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -29,13 +31,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ir.petropro.app.core.BUILDER_ADD_BUTTON_FONT_SP
+import ir.petropro.app.core.BUILDER_ADD_BUTTON_PADDING_H_DP
+import ir.petropro.app.core.BUILDER_ADD_BUTTON_PADDING_V_DP
+import ir.petropro.app.core.BUILDER_DAY_NAME_FONT_SP
+import ir.petropro.app.core.BUILDER_DAY_NAME_HEIGHT_DP
+import ir.petropro.app.core.BUILDER_FIELD_LABEL_FONT_SP
+import ir.petropro.app.core.BUILDER_REST_ICON_DP
+import ir.petropro.app.core.BUILDER_REST_LABEL_FONT_SP
+import ir.petropro.app.core.BUILDER_REST_STEPPER_WIDTH_DP
+import ir.petropro.app.core.BUILDER_TITLE_FIELD_FONT_SP
+import ir.petropro.app.core.BUILDER_TITLE_FIELD_HEIGHT_DP
 import ir.petropro.app.core.Formatters
+import ir.petropro.app.core.builderTitleEnFontSp
+import ir.petropro.app.core.builderTitleFontSp
+import ir.petropro.app.core.builderTitleRowGapDp
+import ir.petropro.app.core.builderTitleRowInsetDp
 import ir.petropro.app.core.builderFieldsGapDp
 import ir.petropro.app.core.builderMainGapDp
 import ir.petropro.app.core.builderTopGapDp
@@ -50,15 +69,17 @@ import ir.petropro.app.ui.ViewModelFactory
 import ir.petropro.app.ui.components.AssetImage
 import ir.petropro.app.ui.components.BuilderStepper
 import ir.petropro.app.ui.components.DangerIconButton
+import ir.petropro.app.ui.components.DayBlockCard
 import ir.petropro.app.ui.components.EmptyState
 import ir.petropro.app.ui.components.ItemDeleteCircleButton
 import ir.petropro.app.ui.components.ItemThumbWithEditBadge
 import ir.petropro.app.ui.components.LimeButton
-import ir.petropro.app.ui.components.PetroCard
+import ir.petropro.app.ui.components.PEX_LINE_HEIGHT_FACTOR
 import ir.petropro.app.ui.components.PexBuilderCardContainer
 import ir.petropro.app.ui.components.SecondaryButton
 import ir.petropro.app.ui.components.TablerIcon
 import ir.petropro.app.ui.components.WarmupToggleButton
+import ir.petropro.app.ui.components.WebTextField
 import ir.petropro.app.ui.components.petroFieldColors
 import ir.petropro.app.ui.components.parseRepsRange
 import ir.petropro.app.ui.components.shiftRepsRange
@@ -164,43 +185,78 @@ fun ProgramBuilderScreen(
                 TextButton(onClick = onCancel) { Text("بازگشت", color = PetroColors.Brand) }
                 Text(
                     if (asCopy) "کپی برنامه‌ی تمرینی" else if (existing == null) "برنامه‌ی تمرینی جدید" else "ویرایش برنامه‌ی تمرینی",
-                    fontWeight = FontWeight.Bold, color = PetroColors.Text, fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold, color = PetroColors.Text, fontSize = 16.sp,
                 )
             }
             athleteName?.let { Text("ورزشکار: $it", color = PetroColors.TextDim, fontSize = 13.sp) }
         }
         item {
-            OutlinedTextField(
-                value = title, onValueChange = { title = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                label = { Text("عنوان برنامه") }, colors = petroFieldColors(),
-            )
-            OutlinedTextField(
-                value = notes, onValueChange = { if (it.length <= 500) notes = it }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                label = { Text("یادداشت (اختیاری)") }, colors = petroFieldColors(), minLines = 2,
-            )
+            // فیلدهای مودال وب (renderBuilder در app_js.js:6949): برچسب بالای فیلد ‏12.5px‏
+            // + ورودیِ ساده‌ی ‏14px‏ با ارتفاع ‏42px‏ (.modal-box label/input در css.css:954)؛
+            // برچسبِ شناورِ ۵۶dp ماتریال۳ در وب نیست.
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("عنوان برنامه", color = PetroColors.TextDim, fontSize = BUILDER_FIELD_LABEL_FONT_SP.sp)
+                WebTextField(
+                    value = title, onValueChange = { title = it }, singleLine = true,
+                    placeholder = "مثلاً: برنامه ۳ روزه حجم",
+                    modifier = Modifier.fillMaxWidth().height(BUILDER_TITLE_FIELD_HEIGHT_DP.dp),
+                    textStyle = TextStyle(
+                        fontSize = BUILDER_TITLE_FIELD_FONT_SP.sp, color = PetroColors.Text,
+                    ),
+                )
+                Text(
+                    "یادداشت (اختیاری)", color = PetroColors.TextDim,
+                    fontSize = BUILDER_FIELD_LABEL_FONT_SP.sp, modifier = Modifier.padding(top = 6.dp),
+                )
+                WebTextField(
+                    value = notes, onValueChange = { if (it.length <= 500) notes = it },
+                    singleLine = false, minLines = 3, topAligned = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    textStyle = TextStyle(
+                        fontSize = BUILDER_TITLE_FIELD_FONT_SP.sp, color = PetroColors.Text,
+                    ),
+                )
+            }
         }
         itemsIndexed(days, key = { index, _ -> index }) { dayIndex, day ->
-            PetroCard {
-                // سربرگ روز وب (.day-head): نام روز + «افزودن حرکت» + حذف روز
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+            DayBlockCard {
+                // سربرگ روز وب (.day-head در css.css:1417): نام روز + «افزودن حرکت» + حذف روز
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    WebTextField(
                         value = day.name, onValueChange = { updateDay(dayIndex, day.copy(name = it)) },
-                        singleLine = true, modifier = Modifier.weight(1f),
-                        label = { Text("نام روز") }, colors = petroFieldColors(),
+                        singleLine = true, placeholder = "نام روز",
+                        modifier = Modifier.weight(1f).height(BUILDER_DAY_NAME_HEIGHT_DP.dp),
+                        textStyle = TextStyle(
+                            fontSize = BUILDER_DAY_NAME_FONT_SP.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = PetroColors.Text,
+                        ),
                     )
-                    SecondaryButton("+ افزودن حرکت", onClick = { pickerDay = dayIndex })
+                    SecondaryButton(
+                        "+ افزودن حرکت",
+                        onClick = { pickerDay = dayIndex },
+                        fontSize = BUILDER_ADD_BUTTON_FONT_SP.sp,
+                        contentPadding = PaddingValues(
+                            horizontal = BUILDER_ADD_BUTTON_PADDING_H_DP.dp,
+                            vertical = BUILDER_ADD_BUTTON_PADDING_V_DP.dp,
+                        ),
+                    )
                     // حذف روز وب (.btn.btn-danger): دکمه‌ی خطر مستطیلی، نه دایره‌ی حذفِ آیتم.
                     DangerIconButton(onClick = { days.removeAt(dayIndex) })
                 }
-                // نوار استراحت روز وب (dayRestBarHtml): برچسب سمت راست + استپر سمت چپ، گام ۵
+                // نوار استراحت روز وب (dayRestBarHtml در app_js.js:7004): برچسب سمت راست + استپر سمت چپ، گام ۵
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        TablerIcon("clock-pause", tint = PetroColors.TextDim, size = 18.dp)
-                        Text("استراحت بین ست‌ها (ث)", color = PetroColors.TextDim, fontSize = 13.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TablerIcon("clock-pause", tint = PetroColors.TextDim, size = BUILDER_REST_ICON_DP.dp)
+                        Text(
+                            "استراحت بین ست‌ها (ث)", color = PetroColors.TextDim,
+                            fontSize = BUILDER_REST_LABEL_FONT_SP.sp,
+                            lineHeight = BUILDER_REST_LABEL_FONT_SP.sp * PEX_LINE_HEIGHT_FACTOR,
+                        )
                     }
                     BuilderStepper(
                         value = if (day.dayRest > 0) day.dayRest.toString() else "",
@@ -213,10 +269,14 @@ fun ProgramBuilderScreen(
                             val rest = day.dayRest + 5
                             updateDay(dayIndex, day.copy(dayRest = rest, items = day.items.map { it.copy(restSeconds = rest) }))
                         },
+                        // نوار استراحت بیرونِ .pex-card-wrap است و زوم ندارد (مقیاس ۱٫۰)؛
+                        // عرضِ ثابتِ وب ‏110px‏ است (.day-rest-row .item-req-number).
+                        scale = 1f,
+                        modifier = Modifier.width(BUILDER_REST_STEPPER_WIDTH_DP.dp),
                     )
                 }
                 if (day.items.isEmpty()) {
-                    Text("هنوز حرکتی اضافه نشده است", color = PetroColors.TextDim, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                    Text("هنوز حرکتی اضافه نشده است", color = PetroColors.TextDim, fontSize = 12.sp)
                 }
                 for ((itemIndex, item) in day.items.withIndex()) {
                     BuilderItemCard(
@@ -236,13 +296,20 @@ fun ProgramBuilderScreen(
             SecondaryButton(
                 "+ افزودن روز", onClick = { days.add(BuilderDayState(name = "روز ${days.size + 1}")) },
                 modifier = Modifier.fillMaxWidth(),
+                fontSize = BUILDER_ADD_BUTTON_FONT_SP.sp,
+                contentPadding = PaddingValues(
+                    horizontal = BUILDER_ADD_BUTTON_PADDING_H_DP.dp,
+                    vertical = BUILDER_ADD_BUTTON_PADDING_V_DP.dp,
+                ),
             )
         }
-        error?.let { item { Text(it, color = PetroColors.Red, fontSize = 13.sp) } }
+        error?.let { item { Text(it, color = PetroColors.Red, fontSize = 12.5.sp) } }
         item {
             LimeButton(
                 if (saving) "در حال ذخیره…" else "ذخیره برنامه",
                 modifier = Modifier.fillMaxWidth(), enabled = !saving,
+                // دکمه‌ی اصلی وب (.btn.btn-primary در css.css:67): ‏13.5px‏ با ‏padding:9px 16px‏.
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp),
                 onClick = {
                     if (title.isBlank()) {
                         error = "عنوان برنامه را وارد کنید"
@@ -337,8 +404,9 @@ fun ProgramBuilderScreen(
 @Composable
 private fun BuilderItemCard(item: BuilderItemState, onChange: (BuilderItemState) -> Unit, onDelete: () -> Unit, onSwap: () -> Unit) {
     // کارت آیتم وب (.pex-card در drawItems): تصویر با نشان مداد، نام + دکمه‌ی شعله،
-    // نام انگلیسی، شبکه‌ی ۲×۲ استپرها (ست/تکرار، وزنه/تایم‌ست) و حذف دایره‌ای قرمز
-    Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+    // نام انگلیسی، شبکه‌ی ۲×۲ استپرها (ست/تکرار، وزنه/تایم‌ست) و حذف دایره‌ای قرمز.
+    // فاصله‌ی کارت‌ها از spacedBy بلوک روز می‌آید (‏10px‏ وب)، نه padding جدا.
+    Box(Modifier.fillMaxWidth()) {
         // ظرف کارت وب (.day-items .pex-card): پس‌زمینه + حاشیه + بریدگی گوشه‌ی بالا-چپ.
         // دکمه‌ی حذف بیرونِ ظرف می‌ماند تا بریدگی آن را نبرد.
         PexBuilderCardContainer {
@@ -348,7 +416,7 @@ private fun BuilderItemCard(item: BuilderItemState, onChange: (BuilderItemState)
             // ترتیب استپرها هم عین وب است (app_js.js:7053): ردیف اول ست/تکرار و
             // ردیف دوم وزنه/تایم‌ست (در RTL فرزند اول راست است).
             Row(
-                Modifier.fillMaxWidth().padding(end = 36.dp),
+                Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(builderTopGapDp().dp),
             ) {
@@ -357,10 +425,21 @@ private fun BuilderItemCard(item: BuilderItemState, onChange: (BuilderItemState)
                     Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(builderMainGapDp().dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // ردیف عنوان وب (.item-title-row در css.css:1491): عنوان ‏14px‏ با وزن ۷۰۰،
+                    // تک‌خط با «…» (با زوم ‏12.6sp‏)؛ تورفتگیِ ۴۴px وب فقط این ردیف را از
+                    // چپ (زیر دکمه‌ی حذف) عقب می‌کشد، نه فیلدها را.
+                    Row(
+                        Modifier.padding(end = builderTitleRowInsetDp().dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(builderTitleRowGapDp().dp),
+                    ) {
+                        val titleFont = builderTitleFontSp().sp
                         Text(
                             item.nameFa?.takeIf { it.isNotBlank() } ?: item.name,
-                            color = PetroColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                            color = PetroColors.Text, fontSize = titleFont,
+                            lineHeight = titleFont * PEX_LINE_HEIGHT_FACTOR,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
                         WarmupToggleButton(
@@ -368,7 +447,16 @@ private fun BuilderItemCard(item: BuilderItemState, onChange: (BuilderItemState)
                             onToggle = { onChange(item.copy(isWarmup = !item.isWarmup)) },
                         )
                     }
-                    if (item.nameFa?.isNotBlank() == true) Text(item.name, color = PetroColors.TextMute, fontSize = 12.sp)
+                    // نام انگلیسی وب (.ex-title-en): همیشه رندر می‌شود (حتی وقتی نام فارسی
+                    // نیست و عنوان همان نام انگلیسی است)، ‏11px‏ با زوم ‏9.9sp‏، تک‌خط با «…».
+                    if (item.name.isNotBlank()) {
+                        val enFont = builderTitleEnFontSp().sp
+                        Text(
+                            item.name, color = PetroColors.TextDim, fontSize = enFont,
+                            lineHeight = enFont * PEX_LINE_HEIGHT_FACTOR,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     // شبکه‌ی ۲×۲ وب (.item-fields): ردیف اول ست/تکرار، ردیف دوم وزنه/تایم‌ست
                     val (lo, hi) = parseRepsRange(item.reps)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(builderFieldsGapDp().dp)) {
