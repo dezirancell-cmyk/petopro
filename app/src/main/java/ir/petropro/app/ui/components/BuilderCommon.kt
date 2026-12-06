@@ -30,15 +30,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.petropro.app.core.BUILDER_DAY_BLOCK_GAP_DP
@@ -174,6 +183,27 @@ fun BuilderStepper(
  *  وسطِ تصویر است (‏42px‏ با زوم → ‏38dp‏)؛ در AssetImage جای‌نما گوشه‌ی بالا-راست
  *  (شروعِ RTL) بود. وقتی تصویری نیست، پیشنهادِ آنالیز بدن برای حرکتِ گرم‌کردن
  *  شعله نشان می‌دهد (app_js.js:8660)، نه دمبل. */
+
+/** گوشه‌های فیزیکیِ نشانِ مداد: وب `border-radius: 0 14px 0 11px` دارد (css.css:1479)
+ *  و گوشه‌های CSS فیزیکی‌اند — RoundedCornerShape فقط topStart/topEnd می‌شناسد و
+ *  در RTL وارونه می‌شود، پس شکل با RoundRect ساخته می‌شود (بالا-راست ۱۴px و پایین-چپ
+ *  ۱۱px وب با زوم ۰٫۹ می‌شوند ۱۳dp و ۱۰dp). */
+private val EditBadgeShape = object : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val topRightPx = with(density) { 13.dp.toPx() }
+        val bottomLeftPx = with(density) { 10.dp.toPx() }
+        return Outline.Rounded(
+            RoundRect(
+                rect = Rect(0f, 0f, size.width, size.height),
+                topLeft = CornerRadius.Zero,
+                topRight = CornerRadius(topRightPx),
+                bottomRight = CornerRadius.Zero,
+                bottomLeft = CornerRadius(bottomLeftPx),
+            ),
+        )
+    }
+}
+
 @Composable
 fun ItemThumbWithEditBadge(
     imageUrl: String?,
@@ -201,12 +231,8 @@ fun ItemThumbWithEditBadge(
             },
         )
         Box(
-            Modifier.align(Alignment.TopRight).size(builderThumbBadgeWidthDp().dp, builderThumbBadgeHeightDp().dp)
-                .clip(
-                    RoundedCornerShape(
-                        topLeft = 0.dp, topRight = 13.dp, bottomRight = 0.dp, bottomLeft = 10.dp,
-                    ),
-                )
+            Modifier.align(AbsoluteAlignment.TopRight).size(builderThumbBadgeWidthDp().dp, builderThumbBadgeHeightDp().dp)
+                .clip(EditBadgeShape)
                 .background(PetroColors.Bg),
             contentAlignment = Alignment.Center,
         ) {
