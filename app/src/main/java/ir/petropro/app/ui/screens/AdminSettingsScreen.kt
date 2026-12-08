@@ -1,5 +1,7 @@
 package ir.petropro.app.ui.screens
 
+import ir.petropro.app.ui.components.PageTitle
+import ir.petropro.app.ui.theme.PetroSpace
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.provider.OpenableColumns
@@ -162,13 +164,13 @@ fun AdminSettingsScreen(factory: ViewModelFactory) {
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 120.dp),
+        contentPadding = PaddingValues(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 120.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TablerIcon("settings", tint = PetroColors.Brand, size = 26.dp)
-                Text("تنظیمات عمومی", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = PetroColors.Text)
+                PageTitle("settings", "تنظیمات عمومی")
             }
         }
         if (loading && branding == null) {

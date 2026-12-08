@@ -1,5 +1,6 @@
 package ir.petropro.app.ui.screens
 
+import ir.petropro.app.ui.theme.PetroSpace
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -61,7 +62,7 @@ fun InjuryListScreen(container: AppContainer, role: String?, onOpen: (Int) -> Un
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 110.dp),
+        contentPadding = PaddingValues(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 110.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
@@ -178,7 +179,7 @@ fun InjuryDetailScreen(container: AppContainer, reportId: Int, role: String? = n
     Column(Modifier.fillMaxSize().imePadding()) {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(), state = listState,
-            contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (val s = state) {
                 null -> item { EmptyState("در حال دریافت…") }

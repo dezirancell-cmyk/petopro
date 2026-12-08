@@ -1,5 +1,6 @@
 package ir.petropro.app.ui.screens
 
+import ir.petropro.app.ui.theme.PetroSpace
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,7 +63,7 @@ fun AiCoachScreen(container: AppContainer, factory: ViewModelFactory) {
         }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(), state = listState,
-            contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (ui.history.isEmpty()) item { EmptyState("هنوز گفتگویی نداشته‌اید. سؤال خود را درباره‌ی تمرین و پیشرفتتان بپرسید.") }
             items(ui.history) { h ->

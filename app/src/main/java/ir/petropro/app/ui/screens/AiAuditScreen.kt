@@ -1,5 +1,7 @@
 package ir.petropro.app.ui.screens
 
+import ir.petropro.app.ui.components.PageTitle
+import ir.petropro.app.ui.theme.PetroSpace
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,13 +57,13 @@ fun AiAuditScreen(factory: ViewModelFactory) {
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 120.dp),
+        contentPadding = PaddingValues(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 120.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TablerIcon("shield-check", tint = PetroColors.Brand, size = 26.dp)
-                Text("بازرسیِ AI Coach", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = PetroColors.Text)
+                PageTitle("shield-check", "بازرسیِ AI Coach")
             }
         }
         if (loading && items.isEmpty()) {

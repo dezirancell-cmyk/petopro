@@ -1,5 +1,6 @@
 package ir.petropro.app.ui.screens
 
+import ir.petropro.app.ui.theme.PetroSpace
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -177,7 +178,7 @@ fun DietBuilderScreen(
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 110.dp),
+        contentPadding = PaddingValues(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 110.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

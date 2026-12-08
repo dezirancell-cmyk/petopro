@@ -1,5 +1,6 @@
 package ir.petropro.app.ui.screens
 
+import ir.petropro.app.ui.theme.PetroSpace
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -102,7 +103,7 @@ fun NutritionScreen(factory: ViewModelFactory, role: String? = null) {
         return
     }
 
-    Column(Modifier.fillMaxSize().padding(16.dp, 12.dp, 16.dp, 0.dp)) {
+    Column(Modifier.fillMaxSize().padding(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 0.dp)) {
         AthletePicker(
             users = users, selectedId = selectedAthlete?.id, myId = myId,
             onSelect = { selectedAthlete = it },

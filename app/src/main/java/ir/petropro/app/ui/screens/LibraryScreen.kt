@@ -1,5 +1,6 @@
 package ir.petropro.app.ui.screens
 
+import ir.petropro.app.ui.theme.PetroSpace
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -74,7 +75,7 @@ fun LibraryScreen(factory: ViewModelFactory, role: String? = null) {
     val libraries = visibleLibraries(ui.libraries, role == RoleTabs.ADMIN)
 
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 0.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     when {
@@ -164,7 +165,7 @@ fun LibraryScreen(factory: ViewModelFactory, role: String? = null) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 110.dp),
+                contentPadding = PaddingValues(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 110.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {

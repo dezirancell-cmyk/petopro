@@ -1,5 +1,6 @@
 package ir.petropro.app.ui.screens
 
+import ir.petropro.app.ui.theme.PetroSpace
 import android.content.Intent
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -132,7 +133,7 @@ fun PlanningScreen(factory: ViewModelFactory) {
     var nameText by remember { mutableStateOf("") }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = PetroSpace.PageSide, end = PetroSpace.PageSide, top = PetroSpace.PageTop, bottom = 110.dp)) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

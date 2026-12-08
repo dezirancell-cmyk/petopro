@@ -41,6 +41,12 @@ object PetroColors {
     val TabBar = Color(0xEB141A2A) // rgba(20,26,42,.92)
 }
 
+/** فاصله‌های صفحه، مطابق .content وب (padding: 22px 6px 100px) */
+object PetroSpace {
+    val PageSide = 6.dp
+    val PageTop = 22.dp
+}
+
 object PetroShapes {
     val Radius = 14.dp
     val RadiusSm = 9.dp

@@ -1,5 +1,6 @@
 package ir.petropro.app.ui.screens
 
+import ir.petropro.app.ui.theme.PetroSpace
 import android.Manifest
 import android.app.TimePickerDialog
 import android.content.Intent
@@ -86,7 +87,7 @@ fun SettingsScreen(container: AppContainer, factory: ViewModelFactory) {
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 32.dp),
+        contentPadding = PaddingValues(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

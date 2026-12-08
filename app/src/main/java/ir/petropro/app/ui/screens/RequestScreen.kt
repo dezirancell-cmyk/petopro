@@ -1,5 +1,7 @@
 package ir.petropro.app.ui.screens
 
+import ir.petropro.app.ui.components.ChipRow
+import ir.petropro.app.ui.theme.PetroSpace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -255,7 +257,7 @@ private fun AthleteRequestForm(
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 110.dp),
+        contentPadding = PaddingValues(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 110.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -321,15 +323,11 @@ private fun AthleteRequestForm(
                         }
                     }
                     if (wantDiet || wantBA) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                ReqLabel("run", "سطح فعالیت روزانه", required = true)
-                                SelectField(value = ACTIVITY_OPTS.firstOrNull { it.first == activity }?.second ?: "", options = ACTIVITY_OPTS, placeholder = "انتخاب کنید", onSelect = { activity = it })
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                ReqLabel("target-arrow", "هدف تغذیه/بدنی", required = true)
-                                SelectField(value = DIET_GOAL_OPTS.firstOrNull { it.first == dietGoal }?.second ?: "", options = DIET_GOAL_OPTS, placeholder = "انتخاب کنید", onSelect = { dietGoal = it })
-                            }
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ReqLabel("run", "سطح فعالیت روزانه", required = true)
+                            ChipRow(ACTIVITY_OPTS, { activity == it }) { activity = it }
+                            ReqLabel("target-arrow", "هدف تغذیه/بدنی", required = true)
+                            ChipRow(DIET_GOAL_OPTS, { dietGoal == it }) { dietGoal = it }
                         }
                     }
                     if (wantDiet) {
@@ -355,12 +353,12 @@ private fun AthleteRequestForm(
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             ReqLabel("target", "هدف تمرینی", required = true)
-                            SelectField(value = GOAL_OPTS.firstOrNull { it.first == goal }?.second ?: "", options = GOAL_OPTS, placeholder = "هدف را انتخاب کنید", onSelect = { goal = it })
+                            ChipRow(GOAL_OPTS, { goal == it }) { goal = it }
                             if (goal == "other") ReqOtherField(goalOther, "توضیح کوتاه درباره هدف") { goalOther = it }
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             ReqLabel("tools", "تجهیزات در دسترس")
-                            ReqCheckGroup(EQUIPMENT_OPTS, equipment, fullWidth = setOf("full_gym")) {
+                            ChipRow(EQUIPMENT_OPTS, { it in equipment }) {
                                 equipment = if (equipment.contains(it)) equipment - it else equipment + it
                             }
                             if (equipment.contains("other")) ReqOtherField(equipmentOther, "توضیح کوتاه درباره تجهیزات") { equipmentOther = it }
@@ -390,7 +388,7 @@ private fun AthleteRequestForm(
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             ReqLabel("clock", "زمان در دسترس هر جلسه", required = true)
-                            SelectField(value = SESSION_OPTS.firstOrNull { it.first == sessionTime }?.second ?: "", options = SESSION_OPTS, placeholder = "انتخاب کنید", onSelect = { sessionTime = it })
+                            ChipRow(SESSION_OPTS, { sessionTime == it }) { sessionTime = it }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -408,14 +406,14 @@ private fun AthleteRequestForm(
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ReqLabel("tools", "تجهیزات در دسترس", required = true)
                                 Text("پیشنهادِ برنامه‌ی تمرینی بر اساسِ همین تجهیزات ساخته می‌شود؛ حرکاتِ وزنِ بدن همیشه مجازند", color = PetroColors.TextDim, fontSize = 12.sp)
-                                ReqCheckGroup(EQUIPMENT_OPTS, baEquipment, fullWidth = setOf("full_gym")) {
+                                ChipRow(EQUIPMENT_OPTS, { it in baEquipment }) {
                                     baEquipment = if (baEquipment.contains(it)) baEquipment - it else baEquipment + it
                                 }
                                 if (baEquipment.contains("other")) ReqOtherField(baEquipmentOther, "توضیح کوتاه درباره تجهیزات") { baEquipmentOther = it }
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ReqLabel("clock", "زمان در دسترس هر جلسه")
-                                SelectField(value = SESSION_OPTS.firstOrNull { it.first == baSessionTime }?.second ?: "", options = SESSION_OPTS, placeholder = "مهم نیست / نامشخص", onSelect = { baSessionTime = it })
+                                ChipRow(SESSION_OPTS, { baSessionTime == it }) { baSessionTime = if (baSessionTime == it) "" else it }
                             }
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -669,7 +667,7 @@ private fun StaffRequestsList(factory: ViewModelFactory, vm: RequestsViewModel, 
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 110.dp),
+        contentPadding = PaddingValues(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 110.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

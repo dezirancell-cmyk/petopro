@@ -1,5 +1,6 @@
 package ir.petropro.app.ui.screens
 
+import ir.petropro.app.ui.theme.PetroSpace
 import android.widget.Toast
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -85,7 +86,7 @@ fun MyProgramScreen(factory: ViewModelFactory, navigator: Navigator, role: Strin
         navigator.consumeMyProgramSub()?.let { sub = it }
     }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 0.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().padding(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 0.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             SubTabTile("آنالیز بدن", "scan", sub == "bodyanalysis", Modifier.weight(1f)) { sub = "bodyanalysis" }
             SubTabTile("برنامه تمرینی", "barbell", sub == "training", Modifier.weight(1f)) { sub = "training" }
             SubTabTile("برنامه تغذیه", "apple", sub == "diet", Modifier.weight(1f)) { sub = "diet" }
@@ -138,7 +139,7 @@ private fun TrainingContent(factory: ViewModelFactory, navigator: Navigator) {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 110.dp),
+            contentPadding = PaddingValues(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 110.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // دکمه‌ی سبز «+ برنامه جدید» بالای صفحه وب (.myprogram-action-row در

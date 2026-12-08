@@ -1,5 +1,7 @@
 package ir.petropro.app.ui.screens
 
+import ir.petropro.app.ui.components.ChipRow
+import ir.petropro.app.ui.theme.PetroSpace
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -174,7 +176,7 @@ fun BodyAnalysisScreen(factory: ViewModelFactory, navigator: Navigator, role: St
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 110.dp),
+        contentPadding = PaddingValues(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 110.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (showAthletePicker && (role == RoleTabs.COACH || role == RoleTabs.ADMIN)) {
@@ -462,7 +464,7 @@ private fun BodyAnalysisForm(
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 110.dp),
+        contentPadding = PaddingValues(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 110.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -502,7 +504,7 @@ private fun BodyAnalysisForm(
             }
         }
         item {
-            Text("فرم بدن", color = PetroColors.Text, fontWeight = FontWeight.Bold)
+            ReqLabel("user-scan", "فرم بدن")
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for ((key, file, label) in REQ_BODY_TYPES) {
                     val id = "${gender}_$key"
@@ -514,16 +516,12 @@ private fun BodyAnalysisForm(
             }
         }
         item {
-            Text("سطح فعالیت", color = PetroColors.Text, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((key, label) in BA_ACTIVITY_LEVELS) ChipOption(label, activity == key) { activity = key }
-            }
+            ReqLabel("run", "سطح فعالیت روزانه")
+            ChipRow(BA_ACTIVITY_LEVELS, { activity == it }) { activity = it }
         }
         item {
-            Text("هدف", color = PetroColors.Text, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((key, label) in BA_GOAL_TYPES) ChipOption(label, goal == key) { goal = key }
-            }
+            ReqLabel("target-arrow", "هدف تغذیه/بدنی")
+            ChipRow(BA_GOAL_TYPES, { goal == it }) { goal = it }
         }
         item {
             Text("اندازه‌گیری‌ها (برای روش Navy؛ اختیاری)", color = PetroColors.Text, fontWeight = FontWeight.Bold)
@@ -543,20 +541,12 @@ private fun BodyAnalysisForm(
             }
         }
         item {
-            Text("تجهیزات در دسترس", color = PetroColors.Text, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((key, label) in EQUIPMENT_OPTS) {
-                    ChipOption(label, equipment.contains(key)) {
-                        equipment = if (equipment.contains(key)) equipment - key else equipment + key
-                    }
-                }
-            }
+            ReqLabel("tools", "تجهیزات در دسترس")
+            ChipRow(EQUIPMENT_OPTS, { it in equipment }) { equipment = if (it in equipment) equipment - it else equipment + it }
         }
         item {
-            Text("زمان هر جلسه", color = PetroColors.Text, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((key, label) in SESSION_OPTS) ChipOption(label, sessionTime == key) { sessionTime = key }
-            }
+            ReqLabel("clock", "زمان در دسترس هر جلسه")
+            ChipRow(SESSION_OPTS, { sessionTime == it }) { sessionTime = it }
         }
         // بخش حرکات اصلاحی وب (rq_want_corrective): اسلایدر ۱۵ مشکل قامتی + درد + ثبت انتخاب‌ها
         item {

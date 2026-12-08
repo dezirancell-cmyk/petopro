@@ -1,5 +1,7 @@
 package ir.petropro.app.ui.components
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -255,3 +257,26 @@ fun petroFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedLabelColor = PetroColors.Brand, unfocusedLabelColor = PetroColors.TextDim,
     cursorColor = PetroColors.Brand,
 )
+
+/** عنوان صفحه، معادل h2.section-title وب: ۱۷px بولد با آیکون آبی */
+@Composable
+fun PageTitle(icon: String, text: String, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TablerIcon(icon, tint = PetroColors.Brand, size = 17.dp)
+        Text(text, color = PetroColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** ردیف چیپ افقی برای انتخاب تکی یا چندتایی (مشترک بین فرم آنالیز بدن و درخواست برنامه) */
+@Composable
+fun ChipRow(options: List<Pair<String, String>>, isSelected: (String) -> Boolean, onClick: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((key, label) in options) {
+            val color = if (isSelected(key)) PetroColors.Lime else PetroColors.TextMute
+            Box(
+                Modifier.clip(RoundedCornerShape(99.dp)).background(color.copy(alpha = 0.18f))
+                    .clickable { onClick(key) }.padding(horizontal = 11.dp, vertical = 6.dp),
+            ) { Text(label, color = color, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+        }
+    }
+}

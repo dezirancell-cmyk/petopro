@@ -1,5 +1,7 @@
 package ir.petropro.app.ui.screens
 
+import ir.petropro.app.ui.components.PageTitle
+import ir.petropro.app.ui.theme.PetroSpace
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -92,18 +94,19 @@ fun CoachAssistantScreen(container: AppContainer, factory: ViewModelFactory) {
         }
     }
 
-    Column(Modifier.fillMaxSize().imePadding()) {
+    // فاصله‌ی پایین تا منوی شناور روی کادر سؤال نیفتد
+    Column(Modifier.fillMaxSize().padding(bottom = 100.dp).imePadding()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = PetroSpace.PageSide, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             TablerIcon("sparkles", tint = PetroColors.Brand, size = 26.dp)
-            Text("دستیارِ هوشمندِ مربی", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = PetroColors.Text)
+            PageTitle("sparkles", "دستیارِ هوشمندِ مربی")
         }
         Text(
             "سوال دربارهٔ وضعیتِ کلیِ ورزشکارانت بپرس — خلاصه از رویِ همان داده‌هایی‌ست که موتورهای اپ محاسبه کرده‌اند.",
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().padding(horizontal = PetroSpace.PageSide),
             color = PetroColors.TextDim, fontSize = 13.sp, lineHeight = 20.sp,
         )
         if (!enabled) {
@@ -112,7 +115,7 @@ fun CoachAssistantScreen(container: AppContainer, factory: ViewModelFactory) {
         }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(), state = listState,
-            contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (loading && history.isEmpty()) {
                 item {
@@ -132,7 +135,7 @@ fun CoachAssistantScreen(container: AppContainer, factory: ViewModelFactory) {
             if (sending) item { Text(COACH_ASSISTANT_PENDING_TEXT, color = PetroColors.TextDim, fontSize = 13.sp) }
         }
         LazyRow(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = PetroSpace.PageSide, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             items(COACH_ASSISTANT_SUGGESTED_PROMPTS) { prompt ->
@@ -155,7 +158,7 @@ fun CoachAssistantScreen(container: AppContainer, factory: ViewModelFactory) {
         }
         Text(
             COACH_ASSISTANT_DISCLAIMER,
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = PetroSpace.PageSide, vertical = 8.dp),
             color = PetroColors.TextDim, fontSize = 10.5.sp, textAlign = TextAlign.Center, lineHeight = 18.sp,
         )
     }
