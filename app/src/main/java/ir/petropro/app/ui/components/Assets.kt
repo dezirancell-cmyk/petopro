@@ -1,5 +1,7 @@
 package ir.petropro.app.ui.components
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxSize
 import android.widget.ImageView
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -85,4 +87,23 @@ fun AssetImage(
             },
         )
     }
+}
+
+/**
+ * لوگوی برند بدون کادر و پس‌زمینه (مثل وب): لوگوی سفارشی باشگاه اگر هست، وگرنه لوگوی پیش‌فرض پترو پرو
+ * که داخل برنامه است (آفلاین هم کار می‌کند).
+ */
+@Composable
+fun BrandLogo(url: String?, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    AssetImage(
+        url, modifier.size(size),
+        fallback = {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(ir.petropro.app.R.drawable.logo_petropro),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            )
+        },
+    )
 }

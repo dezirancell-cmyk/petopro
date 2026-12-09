@@ -1,5 +1,6 @@
 package ir.petropro.app.ui
 
+import ir.petropro.app.ui.components.BrandLogo
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -224,24 +225,8 @@ private fun LoginScreen(
                     Modifier.padding(horizontal = 28.dp, vertical = 34.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    // .login-logo وب: ۶۰×۶۰، گوشه‌ی ۱۶، گرادیان برند، لوگو یا آیکون هالتر
-                    Box(
-                        Modifier
-                            .size(60.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(loginGradient),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        AssetImage(
-                            logoUrl, Modifier.fillMaxSize(),
-                            fallback = {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    TablerIcon("barbell", size = 28.dp, tint = Color.White)
-                                }
-                            },
-                            cornerRadiusDp = 16.dp,
-                        )
-                    }
+                    // لوگوی برند بدون کادر (مثل .login-logo وب)
+                    BrandLogo(logoUrl, 96.dp)
                     Text(
                         brandName ?: "پترو پرو",
                         fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = PetroColors.Text,
@@ -463,24 +448,7 @@ private fun RegisterDialog(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 28.dp, vertical = 34.dp),
             ) {
-                Box(
-                    Modifier
-                        .size(52.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(loginGradient)
-                        .align(Alignment.CenterHorizontally),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AssetImage(
-                        logoUrl, Modifier.fillMaxSize(),
-                        fallback = {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                TablerIcon("barbell", size = 24.dp, tint = Color.White)
-                            }
-                        },
-                        cornerRadiusDp = 14.dp,
-                    )
-                }
+                BrandLogo(logoUrl, 72.dp, Modifier.align(Alignment.CenterHorizontally))
                 Row(
                     Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -410,7 +410,12 @@ private fun BrandingCard(
                         AssetImage(
                             branding.logoUrl,
                             Modifier.fillMaxSize().padding(6.dp),
-                            fallback = { TablerIcon("barbell", tint = PetroColors.TextDim, size = 32.dp) },
+                            fallback = {
+                                androidx.compose.foundation.Image(
+                                    painter = androidx.compose.ui.res.painterResource(ir.petropro.app.R.drawable.logo_petropro),
+                                    contentDescription = "لوگو", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit,
+                                )
+                            },
                         )
                     }
                 }

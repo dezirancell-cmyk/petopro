@@ -1,5 +1,6 @@
 package ir.petropro.app.ui
 
+import ir.petropro.app.ui.components.BrandLogo
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -230,12 +231,7 @@ private fun TopBar(
                 IconAction(onClick = onBack) { TablerIcon("arrow-right", fallback = "›") }
                 Text(title, color = PetroColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(horizontal = 6.dp))
             } else {
-                AssetImage(
-                    logoUrl,
-                    Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Color.White),
-                    fallback = { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { TablerIcon("barbell", tint = PetroColors.OnLime, fallback = "P") } },
-                    cornerRadiusDp = 10.dp,
-                )
+                BrandLogo(logoUrl, 40.dp)
                 Text(brandName, color = PetroColors.Text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
             }
             if (syncing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = PetroColors.Lime)
