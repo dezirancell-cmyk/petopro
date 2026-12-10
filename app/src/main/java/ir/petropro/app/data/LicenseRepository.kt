@@ -10,7 +10,7 @@ import ir.petropro.app.network.LicensePricesUpdateRequest
 import ir.petropro.app.network.LicenseRedeemRequest
 import ir.petropro.app.network.LicenseRedeemResponse
 
-/** لایسنس — /api/license/* (قیمت‌ها، کدها، فعال‌سازی). همه‌ی خطاهای سرور (۴۰۰/۴۰۴/۴۲۹) با پیام فارسی خودش برمی‌گردد. */
+/** لایسنس — مسیرهای api/license (قیمت‌ها، کدها، فعال‌سازی). همه‌ی خطاهای سرور (۴۰۰/۴۰۴/۴۲۹) با پیام فارسی خودش برمی‌گردد. */
 class LicenseRepository(private val api: ApiService) {
     private val offline = "بدون اینترنت امکان انجام این کار نیست"
 

@@ -238,7 +238,7 @@ interface ApiService {
     @PUT("api/panel-plans/{id}/price")
     suspend fun setPanelPlanPrice(@Path("id") id: Int, @Body body: JsonObject): Response<OkResponse>
 
-    /** لایسنس (مدیرکل: قیمت‌ها و تولید کد؛ بقیه: فعال‌سازی با کد) — /api/license/* وب (نسخه ۵۲۵) */
+    /** لایسنس (مدیرکل: قیمت‌ها و تولید کد؛ بقیه: فعال‌سازی با کد) — مسیرهای api/license وب (نسخه ۵۲۵) */
     @GET("api/license/prices")
     suspend fun licensePrices(): Response<LicensePricesResponse>
 
