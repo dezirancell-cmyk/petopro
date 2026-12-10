@@ -128,6 +128,11 @@ fun BodyAnalysisScreen(factory: ViewModelFactory, navigator: Navigator, role: St
     var showCorrectiveForm by remember { mutableStateOf(false) }
     var showCorrectiveSuggest by remember { mutableStateOf(false) }
     val viewingOther = selectedAthleteId != null && selectedAthleteId != ownId
+    // آنالیزِ خودِ کاربر (برنامه من) = همان فرم «درخواست برنامه» وب با نوعِ آنالیز بدن؛ فرمِ جدا فقط برای مربی/مدیرِ در حالِ دیدنِ ورزشکار
+    fun openForm(src: BodyAnalysisDto?) {
+        if (!showAthletePicker && !viewingOther) navigator.openRequest("bodyanalysis", src)
+        else { editSource = src; showForm = true }
+    }
     val viewedAthleteId = if (viewingOther) selectedAthleteId!! else ownId
     val viewedName = athletes.firstOrNull { it.id == viewedAthleteId }?.let {
         it.fullName?.takeIf { n -> n.isNotBlank() } ?: it.username
@@ -203,7 +208,7 @@ fun BodyAnalysisScreen(factory: ViewModelFactory, navigator: Navigator, role: St
                     "برنامه جدید", icon = "plus",
                     fontSize = 12.5.sp,
                     contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
-                    onClick = { editSource = null; showForm = true },
+                    onClick = { openForm(null) },
                 )
             }
         }
@@ -225,7 +230,7 @@ fun BodyAnalysisScreen(factory: ViewModelFactory, navigator: Navigator, role: St
                         "ویرایش آنالیز بدن", icon = "edit",
                         fontSize = 12.5.sp,
                         contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
-                        onClick = { editSource = latest; showForm = true },
+                        onClick = { openForm(latest) },
                     )
                     if (role != RoleTabs.ATHLETE) {
                         SecondaryButton(

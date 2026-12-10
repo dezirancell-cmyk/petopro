@@ -1,5 +1,7 @@
 package ir.petropro.app.ui.components
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -115,5 +117,53 @@ fun ReqStepper(value: Double, step: Double, min: Double, max: Double, onValueCha
             Modifier.width(38.dp).fillMaxHeight().clickable { onValueChange(reqStepperNext(value, 1, step, min, max)) },
             contentAlignment = Alignment.Center,
         ) { Text("+", color = PetroColors.TextDim, fontSize = 18.sp) }
+    }
+}
+
+
+/** فیلد متنی هم‌ظاهر با input/textarea وب (.req-form input): padding ‏9×12، فونت 14، گوشه‌ی 9، حاشیه‌ی ۱dp. */
+@Composable
+fun ReqTextBox(
+    value: String,
+    onValueChange: (String) -> Unit = {},
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    readOnly: Boolean = false,
+    multiline: Boolean = false,
+) {
+    androidx.compose.foundation.text.BasicTextField(
+        value = value, onValueChange = onValueChange, readOnly = readOnly,
+        textStyle = TextStyle(color = if (readOnly) PetroColors.TextDim else PetroColors.Text, fontSize = 14.sp, lineHeight = 14.sp * PEX_LINE_HEIGHT_FACTOR),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(PetroColors.Brand),
+        singleLine = !multiline,
+        modifier = modifier.fillMaxWidth(),
+        decorationBox = { inner ->
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(PetroColors.Bg2)
+                    .border(1.dp, PetroColors.Border, RoundedCornerShape(9.dp))
+                    .then(if (multiline) Modifier.heightIn(min = 70.dp) else Modifier)
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+            ) {
+                if (value.isEmpty() && placeholder.isNotEmpty()) {
+                    Text(placeholder, color = PetroColors.TextMute, fontSize = 14.sp, lineHeight = 14.sp * PEX_LINE_HEIGHT_FACTOR)
+                }
+                inner()
+            }
+        },
+    )
+}
+
+/** چک‌باکس کوچکِ هم‌اندازه با چک‌باکس وب (۱۸dp)، به‌جای Checkbox مواد که ۴۸dp جا می‌گیرد. */
+@Composable
+fun ReqCheckbox(checked: Boolean, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.layout.Box(
+        modifier.size(18.dp).clip(RoundedCornerShape(4.dp))
+            .background(if (checked) PetroColors.Brand else Color.Transparent)
+            .border(1.5.dp, if (checked) PetroColors.Brand else PetroColors.TextMute, RoundedCornerShape(4.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checked) TablerIcon("check", tint = Color.White, size = 13.dp)
     }
 }

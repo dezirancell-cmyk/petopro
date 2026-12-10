@@ -101,7 +101,6 @@ fun CoachAssistantScreen(container: AppContainer, factory: ViewModelFactory) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TablerIcon("sparkles", tint = PetroColors.Brand, size = 26.dp)
             PageTitle("sparkles", "دستیارِ هوشمندِ مربی")
         }
         Text(

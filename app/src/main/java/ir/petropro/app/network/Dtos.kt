@@ -1612,3 +1612,74 @@ data class WeekToggleResponse(
     @SerialName("max_sets") val maxSets: Int? = null,
     val error: String? = null,
 )
+
+
+// ---------------- لایسنس (سرور ۵۲۵) ----------------
+
+/** قیمت یک اشتراک: نوع کاربری × مدت (۳/۶/۱۲ ماه) — GET /api/license/prices */
+@Serializable
+data class LicensePriceDto(
+    val role: String = "",
+    @SerialName("role_fa") val roleFa: String? = null,
+    val months: Int = 0,
+    val days: Int = 0,
+    val price: Long = 0,
+)
+
+@Serializable
+data class LicensePricesResponse(
+    val ok: Boolean = false,
+    val prices: List<LicensePriceDto> = emptyList(),
+    val error: String? = null,
+)
+
+@Serializable
+data class LicensePriceItem(val role: String, val months: Int, val price: Long)
+
+@Serializable
+data class LicensePricesUpdateRequest(val prices: List<LicensePriceItem>)
+
+@Serializable
+data class LicenseCodeDto(
+    val id: Int = 0,
+    val code: String = "",
+    val role: String = "",
+    @SerialName("role_fa") val roleFa: String? = null,
+    val months: Int = 0,
+    val days: Int = 0,
+    val price: Long = 0,
+    val note: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("redeemed_by") val redeemedBy: Int? = null,
+    @SerialName("redeemed_by_name") val redeemedByName: String? = null,
+    @SerialName("redeemed_at") val redeemedAt: String? = null,
+)
+
+@Serializable
+data class LicenseCodesResponse(
+    val ok: Boolean = false,
+    val codes: List<LicenseCodeDto> = emptyList(),
+    val unused: Int = 0,
+    val used: Int = 0,
+    val error: String? = null,
+)
+
+@Serializable
+data class LicenseCreateRequest(val role: String, val months: Int, val count: Int, val note: String)
+
+@Serializable
+data class LicenseCreateResponse(val ok: Boolean = false, val codes: List<String> = emptyList(), val error: String? = null)
+
+@Serializable
+data class LicenseRedeemRequest(val code: String)
+
+@Serializable
+data class LicenseRedeemResponse(
+    val ok: Boolean = false,
+    val user: UserDto? = null,
+    @SerialName("added_days") val addedDays: Int = 0,
+    val months: Int = 0,
+    @SerialName("role_changed") val roleChanged: Boolean = false,
+    val role: String? = null,
+    val error: String? = null,
+)

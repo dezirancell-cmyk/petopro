@@ -99,7 +99,6 @@ fun LearningScreen(factory: ViewModelFactory) {
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TablerIcon("chart-dots", tint = PetroColors.Brand, size = 26.dp)
                 PageTitle("chart-dots", "یادگیریِ داده‌محور")
             }
         }

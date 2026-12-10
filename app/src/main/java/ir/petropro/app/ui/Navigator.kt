@@ -30,6 +30,24 @@ class Navigator(start: String) {
     var pendingMyProgramSub by mutableStateOf<String?>(null)
         private set
 
+    /** نوع و پیش‌پرِ فرم «درخواست برنامه» (مثل RENDERERS.request(presetType, prefill) وب)؛ AthleteRequestForm یک‌بار مصرفش می‌کند */
+    private var requestPreset: String? = null
+    private var requestPrefill: ir.petropro.app.network.BodyAnalysisDto? = null
+
+    fun openRequest(preset: String?, prefill: ir.petropro.app.network.BodyAnalysisDto? = null) {
+        requestPreset = preset
+        requestPrefill = prefill
+        stack.clear()
+        stack.add(Screen.Tab("requests"))
+    }
+
+    fun consumeRequestPreset(): Pair<String?, ir.petropro.app.network.BodyAnalysisDto?> {
+        val r = requestPreset to requestPrefill
+        requestPreset = null
+        requestPrefill = null
+        return r
+    }
+
     fun push(screen: Screen) {
         if (stack.last() != screen) stack.add(screen)
     }

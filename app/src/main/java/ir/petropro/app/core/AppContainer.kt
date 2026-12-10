@@ -25,6 +25,7 @@ import kotlinx.coroutines.SupervisorJob
 import ir.petropro.app.data.ReadCacheRepository
 import ir.petropro.app.data.RecommendationRepository
 import ir.petropro.app.data.PanelPlansRepository
+import ir.petropro.app.data.LicenseRepository
 import ir.petropro.app.data.SettingsRepository
 import ir.petropro.app.notifications.PushManager
 import ir.petropro.app.notifications.ReminderScheduler
@@ -70,6 +71,7 @@ class AppContainer(context: Context) {
     val learningRepository = LearningRepository(network.api)
     val aiAuditRepository = AiAuditRepository(network.api)
     val panelPlansRepository = PanelPlansRepository(network.api)
+    val licenseRepository = LicenseRepository(network.api)
     val settingsRepository = SettingsRepository(network.api)
     val suggestRepository = SuggestRepository(network.api)
     val waterRepository = WaterRepository(appContext)

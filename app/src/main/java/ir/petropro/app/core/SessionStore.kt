@@ -145,6 +145,11 @@ class SessionStore(private val context: Context) {
         _sessionExpired.value = false
     }
 
+    /** نوع کاربری پس از ارتقا با کد لایسنس (مثلاً ورزشکار ← ورزشکار پرو) */
+    fun updateRole(newRole: String) {
+        this.role = newRole
+    }
+
     fun markExpired() {
         if (isLoggedIn) _sessionExpired.value = true
     }

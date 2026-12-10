@@ -146,7 +146,6 @@ fun DashboardScreen(
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TablerIcon("layout-dashboard", tint = PetroColors.Brand, size = 26.dp)
                     PageTitle("layout-dashboard", "داشبورد")
                 }
                 Pill("نسخه ${BuildConfig.VERSION_NAME}", PetroColors.TextDim)

@@ -90,6 +90,9 @@ fun SettingsScreen(container: AppContainer, factory: ViewModelFactory) {
         contentPadding = PaddingValues(PetroSpace.PageSide, PetroSpace.PageTop, PetroSpace.PageSide, 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (store.role != "admin") {
+            item { LicenseUserCard(factory) }
+        }
         item {
             PetroCard {
                 SectionTitle("حساب و همگام‌سازی")

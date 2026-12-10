@@ -238,6 +238,25 @@ interface ApiService {
     @PUT("api/panel-plans/{id}/price")
     suspend fun setPanelPlanPrice(@Path("id") id: Int, @Body body: JsonObject): Response<OkResponse>
 
+    /** لایسنس (مدیرکل: قیمت‌ها و تولید کد؛ بقیه: فعال‌سازی با کد) — /api/license/* وب (نسخه ۵۲۵) */
+    @GET("api/license/prices")
+    suspend fun licensePrices(): Response<LicensePricesResponse>
+
+    @PUT("api/license/prices")
+    suspend fun saveLicensePrices(@Body body: LicensePricesUpdateRequest): Response<LicensePricesResponse>
+
+    @GET("api/license/codes")
+    suspend fun licenseCodes(@Query("status") status: String): Response<LicenseCodesResponse>
+
+    @POST("api/license/codes")
+    suspend fun createLicenseCodes(@Body body: LicenseCreateRequest): Response<LicenseCreateResponse>
+
+    @DELETE("api/license/codes/{id}")
+    suspend fun deleteLicenseCode(@Path("id") id: Int): Response<OkResponse>
+
+    @POST("api/license/redeem")
+    suspend fun redeemLicense(@Body body: LicenseRedeemRequest): Response<LicenseRedeemResponse>
+
     /** جزئیات یک هفته با عکس لحظه‌ای عضلات (برای مودال عضلانی) */
     @GET("api/weeks/{id}")
     suspend fun weekDetail(@Path("id") id: Int): Response<WeekDetailResponse>

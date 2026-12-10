@@ -124,7 +124,6 @@ fun UsersScreen(factory: ViewModelFactory, navigator: Navigator, role: String?) 
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TablerIcon("users", tint = PetroColors.Brand, size = 26.dp)
                 PageTitle("users", "کاربران")
             }
         }

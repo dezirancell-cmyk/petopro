@@ -1,5 +1,6 @@
 package ir.petropro.app.ui.screens
 
+import ir.petropro.app.ui.components.ChipRow
 import ir.petropro.app.ui.components.PageTitle
 import ir.petropro.app.ui.theme.PetroSpace
 import android.content.Intent
@@ -108,6 +109,7 @@ fun AdminSettingsScreen(factory: ViewModelFactory) {
     var namesSeeded by remember { mutableStateOf(false) }
     var aiKeyText by remember { mutableStateOf("") }
     var aiKeyVisible by remember { mutableStateOf(false) }
+    var settingsTab by remember { mutableStateOf("general") }
     var showRemoveLogoConfirm by remember { mutableStateOf(false) }
     var showClearKeyConfirm by remember { mutableStateOf(false) }
     var showForceLogoutConfirm by remember { mutableStateOf(false) }
@@ -169,11 +171,15 @@ fun AdminSettingsScreen(factory: ViewModelFactory) {
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TablerIcon("settings", tint = PetroColors.Brand, size = 26.dp)
-                PageTitle("settings", "تنظیمات عمومی")
+                PageTitle("settings", "تنظیمات")
             }
         }
-        if (loading && branding == null) {
+        item {
+            ChipRow(listOf("general" to "عمومی", "license" to "لایسنس"), { settingsTab == it }) { settingsTab = it }
+        }
+        if (settingsTab == "license") {
+            item { LicenseAdminPanel(factory) }
+        } else if (loading && branding == null) {
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     CircularProgressIndicator(color = PetroColors.Brand)

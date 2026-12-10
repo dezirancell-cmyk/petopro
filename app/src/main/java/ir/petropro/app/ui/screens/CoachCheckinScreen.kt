@@ -96,7 +96,6 @@ fun CoachCheckinScreen(factory: ViewModelFactory, role: String? = null) {
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TablerIcon("door-enter", tint = PetroColors.Brand, size = 26.dp)
                 PageTitle("door-enter", "ثبت حضور")
             }
         }

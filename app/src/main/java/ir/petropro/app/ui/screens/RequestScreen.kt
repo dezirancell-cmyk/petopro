@@ -1,5 +1,9 @@
 package ir.petropro.app.ui.screens
 
+import ir.petropro.app.ui.components.ReqCheckbox
+import ir.petropro.app.ui.components.ReqTextBox
+import ir.petropro.app.core.reqGoalReverse
+import ir.petropro.app.core.reqActivityReverse
 import ir.petropro.app.ui.components.ChipRow
 import ir.petropro.app.ui.theme.PetroSpace
 import androidx.compose.foundation.background
@@ -172,13 +176,15 @@ private fun AthleteRequestForm(
     history: List<ProgramRequestDto>,
 ) {
     // مقادیر پیش‌فرض وب (RENDERERS.request): سن ۲۵، قد ۱۷۰، وزن ۶۵، جنسیت زن، ۳ روز، باشگاه کامل.
-    var wantTraining by remember { mutableStateOf(true) }
-    var wantDiet by remember { mutableStateOf(false) }
-    var wantBA by remember { mutableStateOf(false) }
-    var age by remember { mutableStateOf(REQ_DEFAULT_AGE) }
-    var height by remember { mutableStateOf(REQ_DEFAULT_HEIGHT) }
-    var weight by remember { mutableStateOf(REQ_DEFAULT_WEIGHT) }
-    var gender by remember { mutableStateOf(REQ_DEFAULT_GENDER) }
+    // نوع و پیش‌پرِ فرم مثل RENDERERS.request(presetType, prefill) وب: بدون نوع → تمرینی + غذایی؛ آنالیز بدن فقط با نوعِ bodyanalysis/all
+    val (preset, pf) = remember { navigator.consumeRequestPreset() }
+    var wantTraining by remember { mutableStateOf(preset != "diet" && preset != "bodyanalysis") }
+    var wantDiet by remember { mutableStateOf(preset != "training" && preset != "bodyanalysis") }
+    var wantBA by remember { mutableStateOf(preset == "bodyanalysis" || preset == "all") }
+    var age by remember { mutableStateOf(pf?.age ?: REQ_DEFAULT_AGE) }
+    var height by remember { mutableStateOf(pf?.heightCm ?: REQ_DEFAULT_HEIGHT) }
+    var weight by remember { mutableStateOf(pf?.weightKg ?: REQ_DEFAULT_WEIGHT) }
+    var gender by remember { mutableStateOf(pf?.gender ?: REQ_DEFAULT_GENDER) }
     var notes by remember { mutableStateOf("") }
     var goal by remember { mutableStateOf("") }
     var goalOther by remember { mutableStateOf("") }
@@ -194,18 +200,18 @@ private fun AthleteRequestForm(
     var healthStatus by remember { mutableStateOf("") }
     var healthOther by remember { mutableStateOf("") }
     var targetMuscles by remember { mutableStateOf(setOf<String>()) }
-    var activity by remember { mutableStateOf("") }
-    var dietGoal by remember { mutableStateOf("") }
+    var activity by remember { mutableStateOf(reqActivityReverse(pf?.activityLevel)) }
+    var dietGoal by remember { mutableStateOf(reqGoalReverse(pf?.goalType)) }
     var isAthlete by remember { mutableStateOf(false) }
     var thyroid by remember { mutableStateOf("healthy") }
     // بخش آنالیز بدن وب (rqBodyAnalysisSection).
-    var baEquipment by remember { mutableStateOf(REQ_DEFAULT_EQUIPMENT) }
+    var baEquipment by remember { mutableStateOf(pf?.equipment?.takeIf { it.isNotEmpty() }?.toSet() ?: REQ_DEFAULT_EQUIPMENT) }
     var baEquipmentOther by remember { mutableStateOf("") }
-    var baSessionTime by remember { mutableStateOf("") }
-    var bodyType by remember { mutableStateOf("") }
-    var waist by remember { mutableStateOf(REQ_DEFAULT_WAIST) }
-    var neck by remember { mutableStateOf(REQ_DEFAULT_NECK) }
-    var hip by remember { mutableStateOf(REQ_DEFAULT_HIP) }
+    var baSessionTime by remember { mutableStateOf(pf?.sessionTime ?: "") }
+    var bodyType by remember { mutableStateOf(pf?.bodyTypeId ?: "") }
+    var waist by remember { mutableStateOf(pf?.waistCm ?: REQ_DEFAULT_WAIST) }
+    var neck by remember { mutableStateOf(pf?.neckCm ?: REQ_DEFAULT_NECK) }
+    var hip by remember { mutableStateOf(pf?.hipCm ?: REQ_DEFAULT_HIP) }
     var baCalculating by remember { mutableStateOf(false) }
     var baResult by remember { mutableStateOf<BodyAnalysisDto?>(null) }
     var baError by remember { mutableStateOf<String?>(null) }
@@ -241,7 +247,7 @@ private fun AthleteRequestForm(
     fun baSession(): String? = (if (wantTraining) sessionTime else baSessionTime).ifBlank { null }
 
     fun resetForm() {
-        wantTraining = true; wantDiet = false; wantBA = false
+        wantTraining = true; wantDiet = true; wantBA = false
         age = REQ_DEFAULT_AGE; height = REQ_DEFAULT_HEIGHT; weight = REQ_DEFAULT_WEIGHT
         gender = REQ_DEFAULT_GENDER; notes = ""; goal = ""; goalOther = ""; experience = ""
         days = REQ_DEFAULT_DAYS; equipment = REQ_DEFAULT_EQUIPMENT; equipmentOther = ""
@@ -266,7 +272,7 @@ private fun AthleteRequestForm(
                     "بازگشت به برنامه من", icon = "arrow-right",
                     fontSize = 12.5.sp,
                     contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
-                    onClick = { navigator.selectTab("myprogram") },
+                    onClick = { navigator.selectTab("myprogram", if (preset == "bodyanalysis") "bodyanalysis" else null) },
                 )
             }
         }
@@ -291,15 +297,7 @@ private fun AthleteRequestForm(
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         ReqLabel("user-star", "مربی")
-                        OutlinedTextField(
-                            value = meUser?.coachName ?: "",
-                            onValueChange = {},
-                            readOnly = true,
-                            singleLine = true,
-                            colors = petroFieldColors(),
-                            textStyle = TextStyle(color = PetroColors.Text, fontSize = 14.sp),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        ReqTextBox(value = meUser?.coachName ?: "", readOnly = true)
                     }
                     // شبکه‌ی مشخصات وب (.req-grid — در موبایل ۲ ستونه).
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -331,13 +329,16 @@ private fun AthleteRequestForm(
                         }
                     }
                     if (wantDiet) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = isAthlete, onCheckedChange = { isAthlete = it })
-                            Text("ورزشکار / بدنساز هستم", color = PetroColors.Text, fontSize = 14.sp)
+                        Row(
+                            Modifier.clickable { isAthlete = !isAthlete }.padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            ReqCheckbox(isAthlete)
+                            Text("ورزشکار / بدنساز هستم", color = PetroColors.TextDim, fontSize = 12.5.sp)
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             ReqLabel("droplet", "وضعیت تیروئید")
-                            SelectField(value = if (thyroid == "hypothyroid") "کم‌کاری تیروئید" else "سالم", options = listOf("healthy" to "سالم", "hypothyroid" to "کم‌کاری تیروئید"), onSelect = { thyroid = it })
+                            ChipRow(listOf("healthy" to "سالم", "hypothyroid" to "کم‌کاری تیروئید"), { thyroid == it }) { thyroid = it }
                         }
                     }
                     if (wantTraining) {
@@ -348,7 +349,7 @@ private fun AthleteRequestForm(
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ReqLabel("stars", "سابقه تمرینی")
-                                SelectField(value = EXPERIENCE_OPTS.firstOrNull { it.first == experience }?.second ?: "", options = EXPERIENCE_OPTS, placeholder = "انتخاب کنید", onSelect = { experience = it })
+                                ChipRow(EXPERIENCE_OPTS, { experience == it }) { experience = it }
                             }
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -383,7 +384,7 @@ private fun AthleteRequestForm(
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             ReqLabel("heart-rate-monitor", "وضعیت سلامت عمومی", required = true)
-                            SelectField(value = HEALTH_OPTS.firstOrNull { it.first == healthStatus }?.second ?: "", options = HEALTH_OPTS, placeholder = "انتخاب کنید", onSelect = { healthStatus = it })
+                            ChipRow(HEALTH_OPTS, { healthStatus == it }) { healthStatus = it }
                             if (healthStatus == "condition") ReqOtherField(healthOther, "توضیح کوتاه درباره بیماری زمینه‌ای") { healthOther = it }
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -393,11 +394,11 @@ private fun AthleteRequestForm(
                         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ReqLabel("bolt", "اولویت تمرینی", required = true)
-                                SelectField(value = PRIORITY_OPTS.firstOrNull { it.first == priority }?.second ?: "", options = PRIORITY_OPTS, placeholder = "انتخاب کنید", onSelect = { priority = it })
+                                ChipRow(PRIORITY_OPTS, { priority == it }) { priority = it }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ReqLabel("barbell", "ترجیح نوع حرکات", required = true)
-                                SelectField(value = MOVEMENT_OPTS.firstOrNull { it.first == movementPref }?.second ?: "", options = MOVEMENT_OPTS, placeholder = "انتخاب کنید", onSelect = { movementPref = it })
+                                ChipRow(MOVEMENT_OPTS, { movementPref == it }) { movementPref = it }
                             }
                         }
                     }
@@ -465,7 +466,7 @@ private fun AthleteRequestForm(
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ReqLabel("alert-triangle", "درد یا آسیب فعلی")
-                                SelectField(value = if (pain == "yes") "دارم" else "ندارم", options = listOf("none" to "ندارم", "yes" to "دارم"), onSelect = { pain = it })
+                                ChipRow(listOf("none" to "ندارم", "yes" to "دارم"), { pain == it }) { pain = it }
                             }
                             PrimaryButton(
                                 if (picksSaving) "در حال ثبت…" else "ثبت حرکات اصلاحی",
@@ -537,13 +538,7 @@ private fun AthleteRequestForm(
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         ReqLabel("notes", "توضیحات تکمیلی")
-                        OutlinedTextField(
-                            value = notes, onValueChange = { notes = it },
-                            placeholder = { Text("هر نکته دیگری که فکر می‌کنید به مربی/مدیر کمک می‌کند", color = PetroColors.TextMute, fontSize = 14.sp) },
-                            colors = petroFieldColors(), modifier = Modifier.fillMaxWidth(),
-                            textStyle = TextStyle(color = PetroColors.Text, fontSize = 14.sp),
-                            minLines = 2,
-                        )
+                        ReqTextBox(value = notes, onValueChange = { notes = it }, placeholder = "هر نکته دیگری که فکر می‌کنید به مربی/مدیر کمک می‌کند", multiline = true)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         PrimaryButton(
@@ -845,7 +840,7 @@ private fun ReqCheckItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Checkbox(checked = checked, onCheckedChange = { onToggle() })
+        ReqCheckbox(checked)
         if (icon != null) TablerIcon(icon, tint = if (checked) Color.White else PetroColors.TextDim, size = 18.dp)
         Text(label, color = Color.White, fontSize = 12.5.sp)
     }
@@ -854,13 +849,7 @@ private fun ReqCheckItem(
 /** فیلد «سایر» وب (.req-other-wrap): متن‌چندخطیِ بدون برچسب که با انتخاب «سایر» باز می‌شود. */
 @Composable
 private fun ReqOtherField(value: String, placeholder: String, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value, onValueChange = onChange,
-        placeholder = { Text(placeholder, color = PetroColors.TextMute, fontSize = 14.sp) },
-        colors = petroFieldColors(), modifier = Modifier.fillMaxWidth(),
-        textStyle = TextStyle(color = PetroColors.Text, fontSize = 14.sp),
-        minLines = 2,
-    )
+    ReqTextBox(value = value, onValueChange = onChange, placeholder = placeholder, multiline = true)
 }
 
 

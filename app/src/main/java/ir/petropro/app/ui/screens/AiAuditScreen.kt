@@ -62,7 +62,6 @@ fun AiAuditScreen(factory: ViewModelFactory) {
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TablerIcon("shield-check", tint = PetroColors.Brand, size = 26.dp)
                 PageTitle("shield-check", "بازرسیِ AI Coach")
             }
         }

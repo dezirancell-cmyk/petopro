@@ -73,3 +73,14 @@ fun reqStepperNext(current: Double?, dir: Int, step: Double, min: Double, max: D
     val clamped = minOf(max, maxOf(min, raw))
     return round(clamped * 100.0) / 100.0
 }
+
+
+/** عکسِ reqActivityLevel برای پرکردن فرم از آنالیز قبلی (_reqActivityReverse وب) */
+fun reqActivityReverse(level: String?): String = when (level) {
+    "sedentary" -> "1"; "light" -> "2"; "moderate" -> "3"; "active" -> "4"; "very_active" -> "5"; else -> ""
+}
+
+/** عکسِ reqGoalType (_reqGoalReverse وب) */
+fun reqGoalReverse(goal: String?): String = when (goal) {
+    "lose_fat" -> "cut"; "build_muscle" -> "bulk"; "maintain" -> "maintain"; "recomposition" -> "recomp"; else -> ""
+}

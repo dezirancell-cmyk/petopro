@@ -37,6 +37,7 @@ class ViewModelFactory(
             modelClass.isAssignableFrom(LearningScreenViewModel::class.java) -> LearningScreenViewModel(container)
             modelClass.isAssignableFrom(AiAuditScreenViewModel::class.java) -> AiAuditScreenViewModel(container)
             modelClass.isAssignableFrom(SubscriptionViewModel::class.java) -> SubscriptionViewModel(container)
+            modelClass.isAssignableFrom(LicenseViewModel::class.java) -> LicenseViewModel(container)
             modelClass.isAssignableFrom(CoachAssistantViewModel::class.java) -> CoachAssistantViewModel(container)
             modelClass.isAssignableFrom(AdminSettingsViewModel::class.java) -> AdminSettingsViewModel(container)
             modelClass.isAssignableFrom(CoachCheckinViewModel::class.java) -> CoachCheckinViewModel(container)
